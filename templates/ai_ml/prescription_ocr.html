@@ -1,0 +1,288 @@
+{% extends 'base.html' %}
+
+{% block title %}Prescription OCR - Rx Health POS{% endblock %}
+{% block page_title %}Prescription OCR Text Reader{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Upload panel (Left) -->
+    <div class="col-md-5">
+        <div class="card h-100">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0 fw-bold"><i class="fa-solid fa-file-medical text-primary me-2"></i>Upload Prescription Image</h5>
+            </div>
+            <div class="card-body">
+                <form id="ocrForm" enctype="multipart/form-data">
+                    <div class="mb-4 text-center border border-dashed rounded p-4 bg-light bg-opacity-5" style="border-style: dashed !important; border-width: 2px !important;">
+                        <i class="fa-solid fa-cloud-arrow-up fs-1 text-secondary mb-3"></i>
+                        <h6 class="fw-semibold">Drop prescription image here</h6>
+                        <span class="text-muted small d-block mb-3">Supported formats: JPG, PNG, WEBP</span>
+                        <input type="file" class="form-control" id="prescriptionFile" name="prescription_file" accept="image/*" required>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold" id="ocrSubmitBtn">
+                        <i class="fa-solid fa-barcode me-2"></i>Extract & Read Prescription
+                    </button>
+                </form>
+                
+                <div class="mt-4 border-top pt-3 text-secondary small">
+                    <label class="form-label fw-bold text-dark mb-1"><i class="fa-solid fa-list me-1 text-success"></i>Select a Mock Prescription Template</label>
+                    <select class="form-select mb-3 shadow-sm" id="mockPrescriptionSelect" onchange="onMockSelectChange()">
+                        <option value="">-- Select Prescription Template (15 Ailments) --</option>
+                        <option value="diabetes_rx.jpg">Diabetes Plan (Metformin, Glipizide, Sitagliptin)</option>
+                        <option value="heart_rx.png">Cardiology Treatment (Atorvastatin, Metoprolol, Lisinopril)</option>
+                        <option value="acidity_rx.jpg">Acidity Clinic Plan (Pantoprazole, Omeprazole)</option>
+                        <option value="gastro_rx.jpg">Gastroenteritis Plan (Loperamide, Pantoprazole)</option>
+                        <option value="arthritis_rx.jpg">Ortho Joint Pain Rx (Ibuprofen, Naproxen)</option>
+                        <option value="vitamin_rx.jpg">Vitamins & Supplements (Vitamin C, Vitamin D3, Zinc)</option>
+                        <option value="allergy_rx.jpg">Allergy Relief Treatment (Loratadine, Fexofenadine)</option>
+                        <option value="asthma_rx.jpg">Pulmonary Asthma Care (Cetirizine, Loratadine)</option>
+                        <option value="surgery_rx.jpg">Post-Surgery Recovery (Tramadol, Ibuprofen)</option>
+                        <option value="bronchitis_rx.jpg">Bronchitis Chest Care (Azithromycin, Ciprofloxacin)</option>
+                        <option value="stroke_rx.jpg">Stroke Prevention Treatment (Aspirin, Losartan)</option>
+                        <option value="wellness_rx.jpg">General Health Wellness (Zinc, Multivitamin)</option>
+                        <option value="migraine_rx.jpg">Migraine Pain Relief (Naproxen, Paracetamol)</option>
+                        <option value="cold_rx.jpg">General Cold & Cough (Paracetamol, Amoxicillin, Cetirizine)</option>
+                        <option value="standard_rx.jpg">Standard Rx (Paracetamol, Amoxicillin)</option>
+                    </select>
+
+                    <div class="d-none border rounded p-3 bg-light bg-opacity-75 font-monospace text-dark small" id="prescriptionPreviewContainer" style="white-space: pre-wrap; line-height: 1.4;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Extraction Results Panel (Right) -->
+    <div class="col-md-7">
+        <div class="card h-100 d-none" id="resultsCard">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold text-primary"><i class="fa-solid fa-file-prescription me-2"></i>OCR Reading Results</h5>
+                <button type="button" class="btn btn-outline-danger btn-xs fw-semibold shadow-sm" onclick="clearOCRResults()">
+                    <i class="fa-solid fa-trash-can me-1"></i>Clear Results
+                </button>
+            </div>
+            <div class="card-body">
+                <!-- Extracted Raw Text -->
+                <div class="mb-4">
+                    <h6 class="fw-semibold small uppercase text-secondary">Extracted Text Content</h6>
+                    <pre class="bg-light p-3 rounded border text-dark fs-6" id="rawTextContainer" style="white-space: pre-wrap; font-family: monospace;"></pre>
+                </div>
+
+                <!-- Matches located in database -->
+                <div>
+                    <h6 class="fw-semibold small uppercase text-secondary mb-2">Identified Inventory Matches</h6>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Medicine Name</th>
+                                    <th>Batch Code</th>
+                                    <th>Stock Level</th>
+                                    <th>Unit Price</th>
+                                    <th class="text-end">Billing</th>
+                                </tr>
+                            </thead>
+                            <tbody id="matchesTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Placeholder Card before upload -->
+        <div class="card h-100 d-flex align-items-center justify-content-center border-dashed py-5" id="placeholderCard" style="border-style: dashed !important;">
+            <div class="text-center p-4 text-secondary">
+                <i class="fa-solid fa-file-medical fs-1 mb-3 text-muted"></i>
+                <h5 class="fw-semibold">No prescription analyzed yet</h5>
+                <p class="small mb-0">Upload a patient prescription image on the left panel to scan contents.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const pSelect = document.getElementById("mockPrescriptionSelect");
+    const pContainer = document.getElementById("prescriptionPreviewContainer");
+
+    function renderOCRResults(data) {
+        placeholderCard.classList.add("d-none");
+        resultsCard.classList.remove("d-none");
+        
+        rawTextContainer.innerText = data.extracted_text;
+        
+        let tbodyHtml = "";
+        if (data.medicines && data.medicines.length > 0) {
+            data.medicines.forEach(m => {
+                let stockBadge = "";
+                if (m.expired) {
+                    stockBadge = `<span class="badge bg-danger">Expired</span>`;
+                } else if (m.stock <= 0) {
+                    stockBadge = `<span class="badge bg-danger">Out of Stock</span>`;
+                } else if (m.stock <= 10) {
+                    stockBadge = `<span class="badge bg-warning text-dark">${m.stock} units</span>`;
+                } else {
+                    stockBadge = `<span class="badge bg-success">${m.stock} units</span>`;
+                }
+                
+                let actionBtn = "";
+                if (m.expired || m.stock <= 0) {
+                    actionBtn = `<button class="btn btn-secondary btn-xs py-0 px-2 fw-semibold" disabled style="font-size:0.75rem;">Unavailable</button>`;
+                } else {
+                    actionBtn = `<a href="/pos?med_id=${m.id}" class="btn btn-primary btn-xs py-0 px-2 fw-semibold" style="font-size:0.75rem;"><i class="fa-solid fa-cart-plus me-1"></i>Add POS</a>`;
+                }
+                
+                tbodyHtml += `
+                <tr>
+                    <td><b>${m.name}</b></td>
+                    <td><code>${m.batch}</code></td>
+                    <td>${stockBadge}</td>
+                    <td>₹${m.price.toFixed(2)}</td>
+                    <td class="text-end">${actionBtn}</td>
+                </tr>`;
+            });
+        } else {
+            tbodyHtml = `<tr><td colspan="5" class="text-center text-muted small py-3">No matching medicines found in inventory matches.</td></tr>`;
+        }
+        
+        matchesTableBody.innerHTML = tbodyHtml;
+        
+        // Save to localStorage
+        localStorage.setItem('ocr_draft', JSON.stringify({
+            extracted_text: data.extracted_text,
+            medicines: data.medicines,
+            selectedTemplate: pSelect.value
+        }));
+    }
+
+    window.clearOCRResults = function() {
+        if (confirm("Are you sure you want to clear the extracted OCR scan results?")) {
+            localStorage.removeItem('ocr_draft');
+            pSelect.value = "";
+            pContainer.classList.add("d-none");
+            resultsCard.classList.add("d-none");
+            placeholderCard.classList.remove("d-none");
+            fileInput.value = "";
+        }
+    };
+
+    ocrForm.addEventListener("submit", function(e) {
+        e.preventDefault();
+        
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append("prescription_file", file);
+
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Analyzing image...`;
+
+        fetch('/prescription-ocr', {
+            method: 'POST',
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `<i class="fa-solid fa-barcode me-2"></i>Extract & Read Prescription`;
+
+            if (data.success) {
+                pSelect.value = "";
+                pContainer.classList.add("d-none");
+                renderOCRResults(data);
+            } else {
+                alert(`Scanning failed: ${data.message}`);
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `<i class="fa-solid fa-barcode me-2"></i>Extract & Read Prescription`;
+            alert("Error communicating with OCR parser API.");
+        });
+    });
+
+    const prescriptionTexts = {
+        "diabetes_rx.jpg": "Rx Prescription\nPatient: John Doe\n\n- Metformin 500mg\n- Glipizide 5mg\n- Sitagliptin 100mg",
+        "heart_rx.png": "Rx Cardiological Clinic\nPatient: Jane Smith\n\n- Atorvastatin 10mg\n- Metoprolol 50mg\n- Lisinopril 10mg",
+        "acidity_rx.jpg": "Rx Gastro Clinic\nPatient: Robert Dow\n\n- Pantoprazole 40mg\n- Omeprazole 20mg",
+        "gastro_rx.jpg": "Rx Gastroenterology\nPatient: Emily Watson\n\n- Loperamide 2mg\n- Pantoprazole 40mg",
+        "arthritis_rx.jpg": "Rx Ortho Clinic\nPatient: Alice Johnson\n\n- Ibuprofen 400mg\n- Naproxen 500mg",
+        "vitamin_rx.jpg": "Rx Wellness Plan\nPatient: David Brown\n\n- Vitamin C 1000mg\n- Vitamin D3 5000IU\n- Zinc 50mg",
+        "allergy_rx.jpg": "Rx Allergy Relief\nPatient: Chris Evans\n\n- Loratadine 10mg\n- Fexofenadine 120mg",
+        "asthma_rx.jpg": "Rx Pulmonary Care\nPatient: Bruce Banner\n\n- Cetirizine 10mg\n- Loratadine 10mg",
+        "surgery_rx.jpg": "Rx Post-Op Recovery\nPatient: Tony Stark\n\n- Tramadol 50mg\n- Ibuprofen 400mg",
+        "bronchitis_rx.jpg": "Rx Chest Specialist\nPatient: Steve Rogers\n\n- Azithromycin 250mg\n- Ciprofloxacin 500mg",
+        "stroke_rx.jpg": "Rx Stroke Prevention\nPatient: Natasha Romanoff\n\n- Aspirin 81mg\n- Losartan 50mg",
+        "wellness_rx.jpg": "Rx General Health\nPatient: Wanda Maximoff\n\n- Zinc 50mg\n- Multivitamin 1000mg",
+        "migraine_rx.jpg": "Rx Pain Management\nPatient: Clint Barton\n\n- Naproxen 500mg\n- Paracetamol 650mg",
+        "cold_rx.jpg": "Rx General Cold\nPatient: Peter Parker\n\n- Paracetamol 650mg\n- Amoxicillin 500mg\n- Cetirizine 10mg",
+        "standard_rx.jpg": "Prescription Rx\nPatient Name: John Doe\n\n1. Paracetamol 650mg - 2 times a day\n2. Amoxicillin 500mg - 3 times a day for 5 days\n3. Cetirizine 10mg - once daily at night\n\nRefills: 0"
+    };
+
+    window.onMockSelectChange = function() {
+        const val = pSelect.value;
+        
+        if (!val) {
+            pContainer.classList.add("d-none");
+            return;
+        }
+        
+        pContainer.innerText = "PRESCRIPTION TEMPLATE TEXT:\n\n" + prescriptionTexts[val];
+        pContainer.classList.remove("d-none");
+        
+        simulateOCR(val);
+    };
+
+    window.simulateOCR = function(filename) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Extracting Rx Text...`;
+        
+        const mockFile = new File(["mock content"], filename, { type: "image/jpeg" });
+        const formData = new FormData();
+        formData.append("prescription_file", mockFile);
+        
+        fetch('/prescription-ocr', {
+            method: 'POST',
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `<i class="fa-solid fa-barcode me-2"></i>Extract & Read Prescription`;
+            
+            if (data.success) {
+                renderOCRResults(data);
+            } else {
+                alert(`Scanning failed: ${data.message}`);
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `<i class="fa-solid fa-barcode me-2"></i>Extract & Read Prescription`;
+            alert("Error communicating with OCR parser API.");
+        });
+    };
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const savedOCR = localStorage.getItem('ocr_draft');
+        if (savedOCR) {
+            try {
+                const data = JSON.parse(savedOCR);
+                if (data.selectedTemplate) {
+                    pSelect.value = data.selectedTemplate;
+                    pContainer.innerText = "PRESCRIPTION TEMPLATE TEXT:\n\n" + prescriptionTexts[data.selectedTemplate];
+                    pContainer.classList.remove("d-none");
+                }
+                renderOCRResults(data);
+            } catch (e) {
+                console.error("Failed to load OCR draft state:", e);
+            }
+        }
+    });
+</script>
+{% endblock %}

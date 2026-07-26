@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Customers - Rx Health POS{% endblock %}
+{% block page_title %}Customer Registry{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold"><i class="fa-solid fa-users text-primary me-2"></i>Registered Patients</h5>
+        <a href="{{ url_for('customers.add') }}" class="btn btn-primary">
+            <i class="fa-solid fa-plus me-2"></i>Add Patient
+        </a>
+    </div>
+    
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th width="80">ID</th>
+                        <th>Patient Name</th>
+                        <th>Phone Number</th>
+                        <th>Email Address</th>
+                        <th>Loyalty Points</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cust in customers %}
+                    <tr>
+                        <td><code>#{{ cust.id }}</code></td>
+                        <td><span class="fw-bold">{{ cust.name }}</span></td>
+                        <td>{{ cust.phone or 'N/A' }}</td>
+                        <td>
+                            {% if cust.email %}
+                            <a href="mailto:{{ cust.email }}">{{ cust.email }}</a>
+                            {% else %}
+                            <span class="text-muted">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-info text-dark rounded-pill fw-semibold"><i class="fa-solid fa-star text-warning me-1"></i>{{ cust.loyalty_points }} pts</span>
+                        </td>
+                        <td>
+                            {% if cust.loyalty_points > 200 %}
+                            <span class="badge bg-success">VIP Customer</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Regular</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="fa-solid fa-ellipsis-vertical"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><a class="dropdown-item" href="{{ url_for('customers.view', id=cust.id) }}"><i class="fa-solid fa-history me-2 text-info"></i>Purchase History & AI Recs</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('customers.edit', id=cust.id) }}"><i class="fa-solid fa-pen-to-square me-2 text-primary"></i>Edit Details</a></li>
+                                    {% if current_user.is_admin() %}
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <form action="{{ url_for('customers.delete', id=cust.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to permanently delete this customer registry? History logs will be retained under walk-in references.');">
+                                            <button type="submit" class="dropdown-item text-danger"><i class="fa-solid fa-trash-can me-2"></i>Delete</button>
+                                        </form>
+                                    </li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-secondary">
+                            <i class="fa-solid fa-users fs-2 mb-2 d-block"></i>
+                            No patients registered in the pharmacy records.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

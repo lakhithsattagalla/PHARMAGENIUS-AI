@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Doctor - Rx Health POS{% endblock %}
+{% block page_title %}AI Doctor Assistant{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Left Column: Symptoms Input Form -->
+    <div class="col-md-5">
+        <div class="card h-100">
+            <div class="card-header bg-transparent d-flex align-items-center">
+                <i class="fa-solid fa-stethoscope text-primary fs-4 me-2"></i>
+                <h5 class="mb-0 fw-bold">Symptom Consultation</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-secondary small mb-4">Describe the patient's symptoms or discomfort in detail. The AI Doctor will match standard diagnostic templates and recommend appropriate over-the-counter remedies.</p>
+                
+                <form id="symptomForm">
+                    <div class="mb-3">
+                        <label for="symptomText" class="form-label fw-semibold">Patient Symptoms *</label>
+                        <textarea class="form-control" id="symptomText" rows="6" placeholder="e.g. Patient complains of moderate fever, body aches, and mild chills since yesterday morning..." required></textarea>
+                    </div>
+
+                    <!-- Quick Symptom Tags -->
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold text-secondary d-block mb-2">Quick Symptom Tags:</label>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-outline-secondary btn-xs py-1 px-2 text-dark" onclick="addSymptomTag('High fever, shivering chills, and persistent body ache')">Fever & Flu</button>
+                            <button type="button" class="btn btn-outline-secondary btn-xs py-1 px-2 text-dark" onclick="addSymptomTag('Severe heartburn, acid reflux, and burning sensation in stomach')">Acid Reflux</button>
+                            <button type="button" class="btn btn-outline-secondary btn-xs py-1 px-2 text-dark" onclick="addSymptomTag('Stomach pain, nausea, loose motion, and watery stools')">Stomach Infection</button>
+                            <button type="button" class="btn btn-outline-secondary btn-xs py-1 px-2 text-dark" onclick="addSymptomTag('Frequent sneezing, running nose, and itchy watery eyes')">Seasonal Allergy</button>
+                            <button type="button" class="btn btn-outline-secondary btn-xs py-1 px-2 text-dark" onclick="addSymptomTag('Sore throat, dry cough, throat irritation, and chest congestion')">Sore Throat & Cough</button>
+                            <button type="button" class="btn btn-outline-secondary btn-xs py-1 px-2 text-dark" onclick="addSymptomTag('Severe migraine, pounding headache, and head pressure')">Migraine / Headache</button>
+                            <button type="button" class="btn btn-outline-secondary btn-xs py-1 px-2 text-dark" onclick="addSymptomTag('High blood pressure reading, dizziness, and mild chest flutter')">Hypertension Alert</button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 py-3 fw-bold fs-5 shadow" id="symptomSubmitBtn">
+                        <i class="fa-solid fa-wand-magic-sparkles me-2"></i>Analyze Symptoms
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Consultation Diagnostic Results -->
+    <div class="col-md-7">
+        <!-- Results Card -->
+        <div class="card h-100 d-none" id="resultsCard">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold text-primary"><i class="fa-solid fa-clipboard-question me-2"></i>Diagnosis & Recommendations</h5>
+                <button type="button" class="btn btn-outline-danger btn-xs fw-semibold shadow-sm" onclick="clearAIDoctorResults()">
+                    <i class="fa-solid fa-trash-can me-1"></i>Clear Results
+                </button>
+            </div>
+            <div class="card-body">
+                <!-- Condition/Diagnosis -->
+                <div class="mb-4">
+                    <h6 class="fw-semibold small uppercase text-secondary mb-1">Possible Medical Condition</h6>
+                    <h4 class="fw-bold text-dark" id="diagnosisName">General Health Issue</h4>
+                </div>
+
+                <!-- Treatment Advice -->
+                <div class="mb-4">
+                    <h6 class="fw-semibold small uppercase text-secondary mb-2">Care & Lifestyle Recommendations</h6>
+                    <div class="p-3 bg-light rounded border text-dark fs-6" style="white-space: pre-wrap; line-height: 1.5;" id="treatmentAdvice">
+                    </div>
+                </div>
+
+                <!-- Recommended Inventory Drugs -->
+                <div class="mb-4">
+                    <h6 class="fw-semibold small uppercase text-secondary mb-3">Suggested Available Medicines</h6>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Medicine Product</th>
+                                    <th>Batch Code</th>
+                                    <th>Stock Level</th>
+                                    <th>Unit Price</th>
+                                    <th class="text-end">Billing</th>
+                                </tr>
+                            </thead>
+                            <tbody id="medsTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Disclaimer alert box -->
+                <div class="alert alert-warning border-0 p-3 mb-0 small" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation me-2 text-warning fs-5"></i>
+                    <b>Medical Disclaimer:</b> This AI consultation diagnostic matches general primary care templates for informational assistant purposes. It does not replace professional clinical judgments, evaluations, or physical doctor consultations.
+                </div>
+            </div>
+        </div>
+
+        <!-- Placeholder Card before check -->
+        <div class="card h-100 d-flex align-items-center justify-content-center border-dashed py-5" id="placeholderCard" style="border-style: dashed !important;">
+            <div class="text-center p-5 text-secondary">
+                <i class="fa-solid fa-user-doctor fs-1 mb-3 text-muted"></i>
+                <h4 class="fw-bold text-dark mb-2">No Active Consultation</h4>
+                <p class="small text-secondary mb-0 max-width-350">Describe the patient's physical symptoms in the symptom console and select "Analyze Symptoms" to extract care plans.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const form = document.getElementById("symptomForm");
+    const input = document.getElementById("symptomText");
+    const submitBtn = document.getElementById("symptomSubmitBtn");
+    
+    const placeholderCard = document.getElementById("placeholderCard");
+    const resultsCard = document.getElementById("resultsCard");
+    
+    const diagnosisName = document.getElementById("diagnosisName");
+    const treatmentAdvice = document.getElementById("treatmentAdvice");
+    const medsTableBody = document.getElementById("medsTableBody");
+
+    window.addSymptomTag = function(tagText) {
+        input.value = tagText;
+        input.focus();
+    };
+
+    function renderDoctorResults(data) {
+        placeholderCard.classList.add("d-none");
+        resultsCard.classList.remove("d-none");
+        
+        diagnosisName.innerText = data.diagnosis;
+        treatmentAdvice.innerText = data.advice;
+        
+        let html = "";
+        if (data.medicines && data.medicines.length > 0) {
+            data.medicines.forEach(m => {
+                let stockBadge = "";
+                if (m.expired) {
+                    stockBadge = `<span class="badge bg-danger">Expired</span>`;
+                } else if (m.stock <= 0) {
+                    stockBadge = `<span class="badge bg-danger">Out of Stock</span>`;
+                } else if (m.stock <= 10) {
+                    stockBadge = `<span class="badge bg-warning text-dark">${m.stock} units</span>`;
+                } else {
+                    stockBadge = `<span class="badge bg-success">${m.stock} units</span>`;
+                }
+                
+                let actionBtn = "";
+                if (m.expired || m.stock <= 0) {
+                    actionBtn = `<button class="btn btn-secondary btn-xs py-0 px-2 fw-semibold" disabled style="font-size:0.75rem;">Unavailable</button>`;
+                } else {
+                    actionBtn = `<a href="/pos?med_id=${m.id}" class="btn btn-primary btn-xs py-0 px-2 fw-semibold" style="font-size:0.75rem;"><i class="fa-solid fa-cart-plus me-1"></i>Add POS</a>`;
+                }
+
+                html += `
+                <tr>
+                    <td><b>${m.name}</b></td>
+                    <td><code>${m.batch}</code></td>
+                    <td>${stockBadge}</td>
+                    <td>₹${m.price.toFixed(2)}</td>
+                    <td class="text-end">${actionBtn}</td>
+                </tr>`;
+            });
+        } else {
+            html = `<tr><td colspan="5" class="text-center text-muted small py-3">No matching medicines found in pharmacy inventory. Consider adding new medicine.</td></tr>`;
+        }
+        
+        medsTableBody.innerHTML = html;
+
+        // Save to localStorage
+        localStorage.setItem('doctor_draft', JSON.stringify({
+            symptoms: input.value,
+            diagnosis: data.diagnosis,
+            advice: data.advice,
+            medicines: data.medicines
+        }));
+    }
+
+    window.clearAIDoctorResults = function() {
+        if (confirm("Are you sure you want to clear the AI Doctor consultation and diagnosis?")) {
+            localStorage.removeItem('doctor_draft');
+            input.value = "";
+            resultsCard.classList.add("d-none");
+            placeholderCard.classList.remove("d-none");
+        }
+    };
+
+    form.addEventListener("submit", function(e) {
+        e.preventDefault();
+        const symptoms = input.value.trim();
+        if (!symptoms) return;
+
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Analyzing Symptoms...`;
+
+        fetch('/ai-doctor', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ symptoms: symptoms })
+        })
+        .then(res => res.json())
+        .then(data => {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles me-2"></i>Analyze Symptoms`;
+
+            if (data.success) {
+                renderDoctorResults(data);
+            } else {
+                alert(`Consultation analysis failed: ${data.message}`);
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles me-2"></i>Analyze Symptoms`;
+            alert("Error communicating with AI Doctor diagnostics API.");
+        });
+    });
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const savedDoctor = localStorage.getItem('doctor_draft');
+        if (savedDoctor) {
+            try {
+                const data = JSON.parse(savedDoctor);
+                if (data.symptoms) {
+                    input.value = data.symptoms;
+                }
+                renderDoctorResults(data);
+            } catch (e) {
+                console.error("Failed to load AI Doctor draft state:", e);
+            }
+        }
+    });
+</script>
+{% endblock %}

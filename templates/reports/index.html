@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+
+{% block title %}Reports - Rx Health POS{% endblock %}
+{% block page_title %}Pharmacy Reports{% endblock %}
+
+{% block content %}
+<!-- Report Filter Box -->
+<div class="card mb-4">
+    <div class="card-header bg-transparent">
+        <h5 class="mb-0 fw-bold"><i class="fa-solid fa-filter text-primary me-2"></i>Configure Report Filters</h5>
+    </div>
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('reports.index') }}" class="row g-3 align-items-end">
+            <!-- Report Type Selection -->
+            <div class="col-md-3">
+                <label for="reportType" class="form-label small fw-semibold">Report Type</label>
+                <select class="form-select" id="reportType" name="type" onchange="toggleFilterInputs(this.value)">
+                    <option value="daily" {% if report_type == 'daily' %}selected{% endif %}>Daily Sales Report</option>
+                    <option value="monthly" {% if report_type == 'monthly' %}selected{% endif %}>Monthly Sales Report</option>
+                    <option value="profit" {% if report_type == 'profit' %}selected{% endif %}>Profitability Statement</option>
+                    <option value="inventory" {% if report_type == 'inventory' %}selected{% endif %}>Inventory Status Evaluation</option>
+                </select>
+            </div>
+
+            <!-- Date Picker for Daily -->
+            <div class="col-md-3" id="dateFilterDiv">
+                <label for="dateInput" class="form-label small fw-semibold">Select Date</label>
+                <input type="date" class="form-control" id="dateInput" name="date" value="{{ date_str }}">
+            </div>
+
+            <!-- Month Picker for Monthly/Profit -->
+            <div class="col-md-3 d-none" id="monthFilterDiv">
+                <label for="monthInput" class="form-label small fw-semibold">Select Month</label>
+                <input type="month" class="form-control" id="monthInput" name="month" value="{{ month_str }}">
+            </div>
+
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100 py-2"><i class="fa-solid fa-chart-pie me-2"></i>Generate Report</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Report Summary & Exports -->
+{% if summary %}
+<div class="card mb-4">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h4 class="fw-bold mb-1 text-primary">{{ summary.title }}</h4>
+            <div class="text-secondary small">Generated on: {{ datetime.utcnow().strftime('%Y-%m-%d %H:%M') }} UTC</div>
+        </div>
+        <div class="d-flex gap-2">
+            <!-- CSV Download -->
+            <a href="{{ url_for('reports.export_csv', type=report_type, date=date_str, month=month_str) }}" class="btn btn-outline-secondary">
+                <i class="fa-solid fa-file-excel text-success me-2"></i>Export CSV
+            </a>
+            <!-- PDF Download -->
+            <a href="{{ url_for('reports.export_pdf', type=report_type, date=date_str, month=month_str) }}" class="btn btn-outline-secondary">
+                <i class="fa-solid fa-file-pdf text-danger me-2"></i>Download PDF
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Key Performance Stats -->
+<div class="row g-4 mb-4">
+    {% if report_type in ['daily', 'monthly'] %}
+    <div class="col-md-4">
+        <div class="card bg-primary bg-opacity-10 border-0 p-3">
+            <div class="small text-secondary fw-semibold">TOTAL REVENUE (NET)</div>
+            <h3 class="fw-bold text-primary mb-0">₹{{ "%.2f"|format(summary.revenue) }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success bg-opacity-10 border-0 p-3">
+            <div class="small text-secondary fw-semibold">GST TAX COLLECTED</div>
+            <h3 class="fw-bold text-success mb-0">₹{{ "%.2f"|format(summary.tax) }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-danger bg-opacity-10 border-0 p-3">
+            <div class="small text-secondary fw-semibold">TOTAL DISCOUNTS</div>
+            <h3 class="fw-bold text-danger mb-0">₹{{ "%.2f"|format(summary.discount) }}</h3>
+        </div>
+    </div>
+    {% elif report_type == 'profit' %}
+    <div class="col-md-4">
+        <div class="card bg-primary bg-opacity-10 border-0 p-3">
+            <div class="small text-secondary fw-semibold">GROSS REVENUE (NET)</div>
+            <h3 class="fw-bold text-primary mb-0">₹{{ "%.2f"|format(summary.revenue) }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-secondary bg-opacity-10 border-0 p-3">
+            <div class="small text-secondary fw-semibold">COST OF GOODS SOLD</div>
+            <h3 class="fw-bold text-secondary mb-0">₹{{ "%.2f"|format(summary.cost) }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success bg-opacity-10 border-0 p-3">
+            <div class="small text-secondary fw-semibold">NET MARGIN PROFIT</div>
+            <h3 class="fw-bold text-success mb-0">₹{{ "%.2f"|format(summary.profit) }}</h3>
+        </div>
+    </div>
+    {% elif report_type == 'inventory' %}
+    <div class="col-md-4">
+        <div class="card bg-primary bg-opacity-10 border-0 p-3">
+            <div class="small text-secondary fw-semibold">TOTAL UNIQUE DRUGS</div>
+            <h3 class="fw-bold text-primary mb-0">{{ summary.total_items }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-secondary bg-opacity-10 border-0 p-3">
+            <div class="small text-secondary fw-semibold">INVENTORY VALUE (COST)</div>
+            <h3 class="fw-bold text-secondary mb-0">₹{{ "%.2f"|format(summary.value_cost) }}</h3>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success bg-opacity-10 border-0 p-3">
+            <div class="small text-secondary fw-semibold">ESTIMATED ASSET VALUE (SALES)</div>
+            <h3 class="fw-bold text-success mb-0">₹{{ "%.2f"|format(summary.value_sales) }}</h3>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Detailed Data Records Table -->
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            {% if report_type in ['daily', 'monthly'] %}
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th width="80">Invoice</th>
+                        <th>Date & Time</th>
+                        <th>Patient Name</th>
+                        <th>Pharmacist</th>
+                        <th>Payment</th>
+                        <th>Gross (₹)</th>
+                        <th>Tax (₹)</th>
+                        <th>Discount (₹)</th>
+                        <th class="text-end">Net Total (₹)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in records %}
+                    <tr>
+                        <td><code>#{{ s.id }}</code></td>
+                        <td>{{ s.sale_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>{{ s.customer.name if s.customer else 'Walk-in Customer' }}</td>
+                        <td>{{ s.user.username }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ s.payment_mode }}</span></td>
+                        <td>₹{{ "%.2f"|format(s.total_amount) }}</td>
+                        <td class="text-success">+₹{{ "%.2f"|format(s.tax_amount) }}</td>
+                        <td class="text-danger">-₹{{ "%.2f"|format(s.discount_amount) }}</td>
+                        <td class="text-end fw-bold text-primary">₹{{ "%.2f"|format(s.net_amount) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center py-4 text-secondary">No transaction records found for this period.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            
+            {% elif report_type == 'profit' %}
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th width="80">Invoice</th>
+                        <th>Date</th>
+                        <th>Medicine Product</th>
+                        <th>Qty Sold</th>
+                        <th>Cost (Unit)</th>
+                        <th>Price (Unit)</th>
+                        <th>Total Cost</th>
+                        <th>Revenue (Gross)</th>
+                        <th class="text-end">Net Profit</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in records %}
+                    <tr>
+                        <td><code>#{{ item.invoice_id }}</code></td>
+                        <td>{{ item.date }}</td>
+                        <td><span class="fw-bold">{{ item.medicine }}</span></td>
+                        <td>{{ item.qty }}</td>
+                        <td>₹{{ "%.2f"|format(item.purchase_price) }}</td>
+                        <td>₹{{ "%.2f"|format(item.selling_price) }}</td>
+                        <td>₹{{ "%.2f"|format(item.cost) }}</td>
+                        <td class="text-primary">₹{{ "%.2f"|format(item.revenue) }}</td>
+                        <td class="text-end fw-bold text-success">₹{{ "%.2f"|format(item.profit) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center py-4 text-secondary">No sales item profit logs generated in this period.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            
+            {% elif report_type == 'inventory' %}
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th width="60">ID</th>
+                        <th>Medicine Product Name</th>
+                        <th>Category</th>
+                        <th>Batch Code</th>
+                        <th>Expiry Date</th>
+                        <th>Unit Cost (₹)</th>
+                        <th>Unit Sell (₹)</th>
+                        <th>Stock Qty</th>
+                        <th class="text-end">Asset Value (Cost)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in records %}
+                    <tr class="{% if m.is_low_stock %}table-warning-bg{% endif %}">
+                        <td><code>#{{ m.id }}</code></td>
+                        <td><span class="fw-bold">{{ m.name }}</span></td>
+                        <td><span class="badge bg-secondary">{{ m.category.name }}</span></td>
+                        <td><code>{{ m.batch_number }}</code></td>
+                        <td>{{ m.expiry_date.strftime('%Y-%m-%d') }}</td>
+                        <td>₹{{ "%.2f"|format(m.purchase_price) }}</td>
+                        <td>₹{{ "%.2f"|format(m.selling_price) }}</td>
+                        <td class="fw-semibold {% if m.is_low_stock %}text-danger{% endif %}">{{ m.stock_quantity }}</td>
+                        <td class="text-end fw-bold">₹{{ "%.2f"|format(m.stock_quantity * m.purchase_price) }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center py-4 text-secondary">No stock medicines located in inventory.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function toggleFilterInputs(type) {
+        const dateDiv = document.getElementById('dateFilterDiv');
+        const monthDiv = document.getElementById('monthFilterDiv');
+        
+        if (type === 'daily') {
+            dateDiv.classList.remove('d-none');
+            monthDiv.classList.add('d-none');
+        } else if (type === 'monthly' || type === 'profit') {
+            dateDiv.classList.add('d-none');
+            monthDiv.classList.remove('d-none');
+        } else {
+            dateDiv.classList.add('d-none');
+            monthDiv.classList.add('d-none');
+        }
+    }
+    
+    // Initialize toggling on load
+    document.addEventListener("DOMContentLoaded", () => {
+        toggleFilterInputs(document.getElementById('reportType').value);
+    });
+</script>
+{% endblock %}

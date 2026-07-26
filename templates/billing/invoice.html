@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block title %}Invoice #{{ sale.id }} - Rx Health POS{% endblock %}
+{% block page_title %}Invoice Receipt{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Control buttons (Hidden during printing) -->
+        <div class="d-flex justify-content-between mb-4 no-print">
+            <a href="{{ url_for('billing.pos') }}" class="btn btn-outline-secondary">
+                <i class="fa-solid fa-arrow-left me-2"></i>New POS Transaction
+            </a>
+            <div class="d-flex gap-2">
+                <button onclick="window.print();" class="btn btn-secondary">
+                    <i class="fa-solid fa-print me-2"></i>Print Receipt
+                </button>
+                <a href="{{ url_for('billing.invoice_pdf', id=sale.id) }}" class="btn btn-primary">
+                    <i class="fa-solid fa-file-pdf me-2"></i>Download PDF
+                </a>
+            </div>
+        </div>
+
+        <!-- Invoice sheet -->
+        <div class="card p-4 shadow-sm" style="background-color: white; color: black; border: 1px solid #dee2e6;">
+            <!-- Header -->
+            <div class="text-center border-bottom pb-4 mb-4">
+                <h2 class="fw-bold text-primary mb-1">HEALTHCARE PHARMACY</h2>
+                <p class="mb-0 text-muted small">123 MedLife St, Health City | Phone: +1 555-0199</p>
+                <p class="mb-0 text-muted small">GSTIN: 22AAAAA1111A1Z1 | License No: DL-12345/2026</p>
+            </div>
+
+            <!-- Metadata Info -->
+            <div class="row g-3 mb-4 text-dark" style="font-size: 0.95rem;">
+                <div class="col-6">
+                    <div><b>Invoice ID:</b> #{{ sale.id }}</div>
+                    <div><b>Date:</b> {{ sale.sale_date.strftime('%Y-%m-%d %H:%M') }}</div>
+                    <div><b>Payment Mode:</b> {{ sale.payment_mode }}</div>
+                </div>
+                <div class="col-6 text-end">
+                    <div><b>Patient/Customer:</b> {{ sale.customer.name if sale.customer else 'Walk-in Customer' }}</div>
+                    {% if sale.customer and sale.customer.phone %}
+                    <div><b>Contact:</b> {{ sale.customer.phone }}</div>
+                    {% endif %}
+                    <div><b>Cashier:</b> {{ sale.user.full_name or sale.user.username }}</div>
+                </div>
+            </div>
+
+            <!-- Items Table -->
+            <div class="table-responsive mb-4 text-dark">
+                <table class="table align-middle" style="color: black; border-color: #dee2e6;">
+                    <thead>
+                        <tr style="border-bottom: 2px solid black;">
+                            <th width="50">#</th>
+                            <th>Medicine Item Details</th>
+                            <th width="120">Unit Price</th>
+                            <th width="80" class="text-center">Qty</th>
+                            <th width="100">Tax</th>
+                            <th width="120" class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in sale.items %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>
+                                <span class="fw-bold d-block">{{ item.medicine.name }}</span>
+                                <small class="text-muted">Batch: {{ item.medicine.batch_number }} | Exp: {{ item.medicine.expiry_date.strftime('%Y-%m-%d') }}</small>
+                            </td>
+                            <td>₹{{ "%.2f"|format(item.price) }}</td>
+                            <td class="text-center">{{ item.quantity }}</td>
+                            <td>₹{{ "%.2f"|format(item.tax_amount) }} ({{ item.medicine.gst_tax }}%)</td>
+                            <td class="text-end fw-semibold">₹{{ "%.2f"|format(item.subtotal) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Receipt calculation summaries -->
+            <div class="row justify-content-end text-dark">
+                <div class="col-md-6 col-lg-5">
+                    <div class="d-flex justify-content-between py-1 border-bottom-dashed">
+                        <span>Gross Total (pre-tax):</span>
+                        <span>₹{{ "%.2f"|format(sale.total_amount) }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between py-1 border-bottom-dashed text-success">
+                        <span>GST / Sales Tax:</span>
+                        <span>+₹{{ "%.2f"|format(sale.tax_amount) }}</span>
+                    </div>
+                    {% if sale.discount_amount > 0 %}
+                    <div class="d-flex justify-content-between py-1 border-bottom-dashed text-danger">
+                        <span>Discount Deducted:</span>
+                        <span>-₹{{ "%.2f"|format(sale.discount_amount) }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="d-flex justify-content-between py-2 border-top border-dark fw-bold fs-5 text-primary mt-2">
+                        <span>Net Paid:</span>
+                        <span>₹{{ "%.2f"|format(sale.net_amount) }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer terms -->
+            <div class="border-top pt-4 mt-5 text-center text-muted" style="font-size: 0.85rem;">
+                <p class="mb-1"><b>Terms & Conditions:</b> Drugs once sold cannot be returned without a valid prescription defect verification.</p>
+                <p class="mb-0">This is a computer generated invoice and requires no physical signature.</p>
+                <h6 class="fw-bold text-dark mt-3">*** Wish you a speedy recovery! ***</h6>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .border-bottom-dashed {
+        border-bottom: 1px dashed #dee2e6;
+    }
+</style>
+{% endblock %}

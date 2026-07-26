@@ -1,0 +1,38 @@
+# Python cache and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+ENV/
+
+# Database files (local database should not be pushed)
+*.db
+*.sqlite3
+
+# Local/custom build tools (gradle, jdk, sdk)
+.build_tools/
+
+# Android build and configuration files
+.gradle/
+**/build/
+**/local.properties
+**/.gradle/
+*.apk
+
+# IDE configuration files
+.idea/
+.vscode/
+
+# System specific files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+
+# Application Uploads
+uploads/medicines/*
+!uploads/medicines/.gitkeep
+uploads/prescriptions/*
+!uploads/prescriptions/.gitkeep

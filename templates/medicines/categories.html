@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}Categories - Rx Health POS{% endblock %}
+{% block page_title %}Medicine Categories{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Categories List (Left) -->
+    <div class="col-md-7">
+        <div class="card h-100">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0 fw-bold"><i class="fa-solid fa-tags text-primary me-2"></i>Active Categories</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="60">ID</th>
+                                <th>Category Name</th>
+                                <th>Description</th>
+                                <th class="text-center">Medicines Count</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for cat in categories %}
+                            <tr>
+                                <td><code>#{{ cat.id }}</code></td>
+                                <td><span class="fw-bold">{{ cat.name }}</span></td>
+                                <td><span class="text-secondary small">{{ cat.description or 'No description provided.' }}</span></td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary rounded-pill">{{ cat.medicines|length }}</span>
+                                </td>
+                                <td class="text-end">
+                                    {% if current_user.is_admin() %}
+                                    <form action="{{ url_for('medicines.delete_category', id=cat.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this category? Any associated medicines must be cleared first.');" style="display:inline-block;">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm border-0" {% if cat.medicines|length > 0 %}disabled title="Cannot delete category containing medicines."{% endif %}>
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                    <span class="text-muted small">N/A</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-secondary">
+                                    <i class="fa-solid fa-tags fs-2 mb-2 d-block"></i>
+                                    No categories registered yet.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Category Form (Right) -->
+    <div class="col-md-5">
+        <div class="card h-100">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0 fw-bold"><i class="fa-solid fa-plus text-primary me-2"></i>Create Category</h5>
+            </div>
+            <div class="card-body">
+                <form action="{{ url_for('medicines.categories') }}" method="POST">
+                    <div class="mb-3">
+                        <label for="name" class="form-label fw-semibold">Category Name *</label>
+                        <input type="text" class="form-control" id="name" name="name" placeholder="e.g. Cardiologicals" required>
+                        <div class="form-text small">Must be unique and descriptive.</div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="description" class="form-label fw-semibold">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="4" placeholder="Brief details about what kinds of medicines belong to this category..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 py-2">
+                        <i class="fa-solid fa-floppy-disk me-2"></i>Create Category
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

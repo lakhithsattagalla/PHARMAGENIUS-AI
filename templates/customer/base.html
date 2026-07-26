@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Rx Health Care - Online Pharmacy Service{% endblock %}</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary-color: #00a896;
+            --primary-dark: #028090;
+            --secondary-color: #f0f3f4;
+            --bg-color: #f7f9fa;
+            --text-dark: #2b2d42;
+            --font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            padding: 1rem 0;
+        }
+
+        .navbar-brand {
+            font-weight: 800;
+            color: var(--primary-dark) !important;
+            font-size: 1.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .nav-link {
+            font-weight: 600;
+            color: var(--text-dark) !important;
+            transition: color 0.2s ease;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--primary-color) !important;
+        }
+
+        .footer {
+            margin-top: auto;
+            background-color: #1a1c23;
+            color: #a0aec0;
+            padding: 3rem 0;
+            font-size: 0.9rem;
+        }
+
+        .footer a {
+            color: #e2e8f0;
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+
+        .footer a:hover {
+            color: var(--primary-color);
+        }
+
+        /* Cart Badge */
+        .cart-badge {
+            background-color: var(--primary-color);
+            color: white;
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 50rem;
+            font-weight: 700;
+        }
+
+        /* Cart Floating Button */
+        .floating-cart-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1050;
+            background-color: var(--primary-dark);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 15px 25px;
+            font-weight: 700;
+            box-shadow: 0 10px 25px rgba(2, 128, 144, 0.3);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .floating-cart-btn:hover {
+            transform: scale(1.05) translateY(-3px);
+            background-color: var(--primary-color);
+            color: white;
+            box-shadow: 0 12px 30px rgba(0, 168, 150, 0.4);
+        }
+
+        .card {
+            border: none;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            font-weight: 600;
+            padding: 0.6rem 1.5rem;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover, .btn-primary:focus {
+            background-color: var(--primary-dark);
+            border-color: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn-outline-primary {
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+            font-weight: 600;
+            border-radius: 8px;
+        }
+
+        .btn-outline-primary:hover {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <!-- Header Navbar -->
+    <nav class="navbar sticky-top navbar-expand-lg navbar-light">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2" href="/">
+                <i class="fa-solid fa-laptop-medical fs-4"></i>
+                <span>Rx Health <span class="badge bg-primary text-white py-1 px-2 fs-6 rounded fw-normal">Online</span></span>
+            </a>
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-collapse navbar-nav ms-auto gap-2">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/' %}active{% endif %}" href="/"><i class="fa-solid fa-house-medical me-1"></i>Home Store</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/prescription-upload' %}active{% endif %}" href="/prescription-upload"><i class="fa-solid fa-file-medical-capsules me-1"></i>Prescription Order</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/membership' %}active{% endif %}" href="/membership"><i class="fa-solid fa-medal me-1"></i>Care Club Membership</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/customer-care' %}active{% endif %}" href="/customer-care"><i class="fa-solid fa-headset me-1"></i>Customer Care</a>
+                    </li>
+                    <li class="nav-item ms-lg-3 border-start ps-lg-3 d-none d-lg-block">
+                        <a href="http://127.0.0.1:5000" target="_blank" class="btn btn-outline-secondary btn-sm fw-semibold">
+                            <i class="fa-solid fa-lock-open me-1"></i>Staff Panel
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Content Block -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container text-center">
+            <div class="row align-items-center">
+                <div class="col-md-4 text-md-start mb-3 mb-md-0">
+                    <h5 class="text-white fw-bold">Rx Health Online</h5>
+                    <p class="mb-0 text-muted">Affordable primary healthcare home delivery services.</p>
+                </div>
+                <div class="col-md-4 mb-3 mb-md-0">
+                    <ul class="list-inline mb-0">
+                        <li class="list-inline-item"><a href="/">Home</a></li>
+                        <li class="list-inline-item ms-3"><a href="/prescription-upload">Prescriptions</a></li>
+                        <li class="list-inline-item ms-3"><a href="/membership">Memberships</a></li>
+                        <li class="list-inline-item ms-3"><a href="/customer-care">Customer Care</a></li>
+                        <li class="list-inline-item ms-3"><a href="http://127.0.0.1:5000" target="_blank">Staff Panel</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <p class="mb-0 text-muted">&copy; 2026 Rx Health. All rights reserved.</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Floating Cart Button -->
+    <button class="floating-cart-btn" data-bs-toggle="offcanvas" data-bs-target="#cartOffcanvas" aria-controls="cartOffcanvas">
+        <i class="fa-solid fa-cart-shopping me-2"></i>Cart <span class="cart-badge ms-1" id="cartCountBadge">0</span>
+    </button>
+
+    <!-- Shopping Cart Offcanvas Sidebar -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="cartOffcanvas" aria-labelledby="cartOffcanvasLabel" style="width: 420px;">
+        <div class="offcanvas-header bg-light">
+            <h5 class="offcanvas-title fw-bold text-dark" id="cartOffcanvasLabel"><i class="fa-solid fa-cart-flatbed-suitcases text-primary me-2"></i>Your Order Cart</h5>
+            <button type="button" class="btn-close" data-bs-dash="offcanvas" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column">
+            <!-- Cart Items List -->
+            <div class="flex-grow-1 overflow-y-auto mb-3" id="cartItemsContainer">
+                <!-- Cart items load here dynamically -->
+                <div class="text-center py-5 text-muted" id="emptyCartMessage">
+                    <i class="fa-solid fa-basket-shopping fs-1 text-muted mb-3 d-block"></i>
+                    Your cart is currently empty.
+                </div>
+            </div>
+
+            <!-- Subtotal & Delivery details panel -->
+            <div class="border-top pt-3 bg-white" id="checkoutPanel" style="display: none;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="mb-0 fw-bold">Cart Subtotal:</h6>
+                    <h5 class="mb-0 fw-bold text-primary" id="cartSubtotal">₹0.00</h5>
+                </div>
+                
+                <h6 class="fw-bold mb-2 small text-secondary">DELIVERY ADDRESS & CONTACT</h6>
+                <div class="mb-2">
+                    <input type="text" id="deliveryName" class="form-control form-control-sm mb-2" placeholder="Full Name *" required>
+                    <input type="text" id="deliveryPhone" class="form-control form-control-sm mb-2" placeholder="Phone Number *" required>
+                    <input type="email" id="deliveryEmail" class="form-control form-control-sm mb-2" placeholder="Email (Optional)">
+                    
+                    <!-- Location Options: Geo GPS or Preset Dropdown -->
+                    <div class="d-flex gap-1 mb-2">
+                        <button type="button" class="btn btn-outline-primary btn-xs py-1 px-2 fw-semibold w-50" id="useLocationBtn" onclick="useCurrentLocation()" style="font-size:0.75rem;">
+                            <i class="fa-solid fa-location-crosshairs me-1"></i>Current Location
+                        </button>
+                        <select class="form-select form-select-sm w-50" id="presetLocationSelect" onchange="onPresetLocationChange()" style="font-size:0.75rem;">
+                            <option value="">-- Saved Address --</option>
+                            <option value="Home: Flat 402, Highstreet Apartments, MG Road, Bengaluru, Karnataka, India">🏠 Home (MG Road)</option>
+                            <option value="Office: Tech Park Phase 2, Whitefield, Bengaluru, Karnataka, India">🏢 Office (Whitefield)</option>
+                            <option value="Guest: Sector 4, HSR Layout, Bengaluru, Karnataka, India">📍 Saved (HSR Layout)</option>
+                        </select>
+                    </div>
+
+                    <textarea id="deliveryAddress" class="form-control form-control-sm" rows="2" placeholder="Full Delivery Address *" required></textarea>
+                </div>
+                
+                <button class="btn btn-primary w-100 mt-2 py-2 fw-bold" onclick="submitOnlineDeliveryOrder()">
+                    <i class="fa-solid fa-truck-fast me-2"></i>Place Delivery Order
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Cart State & Operations Script -->
+    <script>
+        let customerCart = [];
+
+        window.onPresetLocationChange = function() {
+            const select = document.getElementById("presetLocationSelect");
+            const addressField = document.getElementById("deliveryAddress");
+            if (select.value) {
+                addressField.value = select.value;
+            }
+        };
+
+        window.useCurrentLocation = function() {
+            const addressField = document.getElementById("deliveryAddress");
+            if (!navigator.geolocation) {
+                alert("Geolocation is not supported by your browser.");
+                return;
+            }
+            
+            const locBtn = document.getElementById("useLocationBtn");
+            const origText = locBtn.innerHTML;
+            locBtn.disabled = true;
+            locBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Locating...`;
+            
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    
+                    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
+                        .then(res => res.json())
+                        .then(data => {
+                            locBtn.disabled = false;
+                            locBtn.innerHTML = origText;
+                            
+                            if (data && data.display_name) {
+                                addressField.value = data.display_name;
+                            } else {
+                                addressField.value = `Resolved Address (GPS Coordinates: ${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+                            }
+                        })
+                        .catch(err => {
+                            console.error("OSM Nominatim error:", err);
+                            locBtn.disabled = false;
+                            locBtn.innerHTML = origText;
+                            addressField.value = `Resolved Address (GPS Coordinates: ${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+                        });
+                },
+                (error) => {
+                    console.error("Geolocation error:", error);
+                    locBtn.disabled = false;
+                    locBtn.innerHTML = origText;
+                    alert("Unable to fetch location. Please ensure site location permissions are granted.");
+                },
+                { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+            );
+        };
+
+        document.addEventListener("DOMContentLoaded", function() {
+            // Load cart state from localStorage
+            const savedCart = localStorage.getItem('customer_cart');
+            if (savedCart) {
+                try {
+                    customerCart = JSON.parse(savedCart);
+                } catch(e) {
+                    console.error("Failed to load customer cart:", e);
+                }
+            }
+            updateCartUI();
+        });
+
+        window.addToCustomerCart = function(item, quantity = 1) {
+            const existing = customerCart.find(i => i.id === item.id);
+            if (existing) {
+                if (existing.quantity + quantity > item.stock) {
+                    alert(`Insufficient stock. Only ${item.stock} items available.`);
+                    return;
+                }
+                existing.quantity += quantity;
+            } else {
+                if (quantity > item.stock) {
+                    alert(`Insufficient stock. Only ${item.stock} items available.`);
+                    return;
+                }
+                customerCart.push({
+                    id: item.id,
+                    name: item.name,
+                    batch: item.batch,
+                    price: item.price,
+                    stock: item.stock,
+                    quantity: quantity
+                });
+            }
+            saveCartState();
+            updateCartUI();
+            
+            // Highlight offcanvas
+            const cartCanvas = new bootstrap.Offcanvas(document.getElementById('cartOffcanvas'));
+            cartCanvas.show();
+        };
+
+        window.removeFromCustomerCart = function(id) {
+            customerCart = customerCart.filter(item => item.id !== id);
+            saveCartState();
+            updateCartUI();
+        };
+
+        window.updateCartQuantity = function(id, qty) {
+            const item = customerCart.find(i => i.id === id);
+            if (item) {
+                if (qty > item.stock) {
+                    alert(`Only ${item.stock} items are in stock.`);
+                    return;
+                }
+                if (qty <= 0) {
+                    removeFromCustomerCart(id);
+                    return;
+                }
+                item.quantity = qty;
+                saveCartState();
+                updateCartUI();
+            }
+        };
+
+        function saveCartState() {
+            localStorage.setItem('customer_cart', JSON.stringify(customerCart));
+        }
+
+        function updateCartUI() {
+            const countBadge = document.getElementById("cartCountBadge");
+            const container = document.getElementById("cartItemsContainer");
+            const emptyMessage = document.getElementById("emptyCartMessage");
+            const checkoutPanel = document.getElementById("checkoutPanel");
+            const subtotalText = document.getElementById("cartSubtotal");
+            
+            const totalItems = customerCart.reduce((sum, item) => sum + item.quantity, 0);
+            countBadge.innerText = totalItems;
+            
+            if (customerCart.length === 0) {
+                emptyMessage.style.display = "block";
+                checkoutPanel.style.display = "none";
+                container.innerHTML = "";
+                container.appendChild(emptyMessage);
+                return;
+            }
+            
+            emptyMessage.style.display = "none";
+            checkoutPanel.style.display = "block";
+            
+            let html = "";
+            let subtotal = 0.0;
+            
+            customerCart.forEach(item => {
+                const lineTotal = item.price * item.quantity;
+                subtotal += lineTotal;
+                
+                html += `
+                <div class="card border-0 bg-light p-3 mb-2 rounded-3 shadow-sm d-flex flex-row justify-content-between align-items-center">
+                    <div style="flex-grow: 1; max-width: 70%;">
+                        <h6 class="fw-bold mb-1 small text-dark text-truncate">${item.name}</h6>
+                        <div class="text-primary fw-semibold small">₹${item.price.toFixed(2)} each</div>
+                    </div>
+                    <div class="d-flex flex-column align-items-end" style="min-width: 30%;">
+                        <div class="d-flex align-items-center mb-1 gap-1">
+                            <button class="btn btn-sm btn-outline-secondary py-0 px-2 font-monospace" onclick="updateCartQuantity(${item.id}, ${item.quantity - 1})">-</button>
+                            <span class="px-2 fw-bold text-dark font-monospace" style="font-size:0.9rem;">${item.quantity}</span>
+                            <button class="btn btn-sm btn-outline-secondary py-0 px-2 font-monospace" onclick="updateCartQuantity(${item.id}, ${item.quantity + 1})">+</button>
+                        </div>
+                        <a href="javascript:void(0)" class="text-danger small font-weight-bold" onclick="removeFromCustomerCart(${item.id})" style="text-decoration:none;">
+                            <i class="fa-solid fa-trash-can me-1"></i>Remove
+                        </a>
+                    </div>
+                </div>`;
+            });
+            
+            container.innerHTML = html;
+            subtotalText.innerText = `₹${subtotal.toFixed(2)}`;
+        }
+
+        window.submitOnlineDeliveryOrder = function() {
+            const name = document.getElementById("deliveryName").value.trim();
+            const phone = document.getElementById("deliveryPhone").value.trim();
+            const email = document.getElementById("deliveryEmail").value.trim();
+            const address = document.getElementById("deliveryAddress").value.trim();
+            
+            if (!name || !phone || !address) {
+                alert("Please fill in your Name, Phone Number, and Delivery Address.");
+                return;
+            }
+            
+            const payload = {
+                name: name,
+                phone: phone,
+                email: email,
+                address: address,
+                cart: customerCart
+            };
+            
+            const submitBtn = document.querySelector("#checkoutPanel button");
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Placing Order...`;
+            
+            fetch('/place-order', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(res => {
+                if (res.success) {
+                    customerCart = [];
+                    saveCartState();
+                    updateCartUI();
+                    
+                    // Close offcanvas
+                    const cartCanvas = bootstrap.Offcanvas.getInstance(document.getElementById('cartOffcanvas'));
+                    if (cartCanvas) cartCanvas.hide();
+                    
+                    // Redirect to order success page
+                    window.location.href = `/order-success/${res.order_id}`;
+                } else {
+                    alert(`Order placement failed: ${res.message}`);
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = `<i class="fa-solid fa-truck-fast me-2"></i>Place Delivery Order`;
+                }
+            })
+            .catch(err => {
+                console.error("Order submit error:", err);
+                alert("An error occurred. Please try again.");
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i class="fa-solid fa-truck-fast me-2"></i>Place Delivery Order`;
+            });
+        };
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

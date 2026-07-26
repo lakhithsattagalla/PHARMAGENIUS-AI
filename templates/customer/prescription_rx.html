@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Prescription & Order Online - Rx Health{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row mb-4">
+        <div class="col-md-8 mx-auto text-center">
+            <h1 class="fw-bold text-dark"><i class="fa-solid fa-file-medical text-primary me-2"></i>Order via Prescription Scan</h1>
+            <p class="text-muted">Simulate scanning a prescription image. Our system extracts text and matches it to in-stock inventory items for instant checkout.</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Scanner panel (Left) -->
+        <div class="col-md-5 mb-4">
+            <div class="card border-0 bg-white p-4 shadow-sm h-100 rounded-3">
+                <h5 class="fw-bold text-dark mb-3"><i class="fa-solid fa-camera me-2 text-primary"></i>Simulate Prescription Scan</h5>
+                <label for="mockPrescriptionSelect" class="form-label small fw-bold text-secondary">SELECT PRESCRIPTION TEMPLATE</label>
+                <select class="form-select mb-3" id="mockPrescriptionSelect" onchange="onMockSelectChange()">
+                    <option value="">-- Choose simulated Rx prescription --</option>
+                    <option value="diabetes_rx.jpg">Diabetes Care (Metformin, Glipizide)</option>
+                    <option value="heart_rx.png">Cardiovascular Plan (Atorvastatin, Metoprolol)</option>
+                    <option value="acidity_rx.jpg">Reflux / Acidity Care (Pantoprazole, Omeprazole)</option>
+                    <option value="gastro_rx.jpg">Stomach Infection (Loperamide, Pantoprazole)</option>
+                    <option value="arthritis_rx.jpg">Arthritis Pain Relief (Ibuprofen, Naproxen)</option>
+                    <option value="vitamin_rx.jpg">Vitamins Wellness (Vitamin C, Vitamin D3)</option>
+                    <option value="allergy_rx.jpg">Allergy Relief Plan (Loratadine, Fexofenadine)</option>
+                    <option value="asthma_rx.jpg">Asthma & Cough (Cetirizine, Loratadine)</option>
+                    <option value="surgery_rx.jpg">Post-Surgery Recovery (Tramadol, Ibuprofen)</option>
+                    <option value="bronchitis_rx.jpg">Bronchitis Chest Care (Azithromycin, Ciprofloxacin)</option>
+                    <option value="stroke_rx.jpg">Stroke Prevention Treatment (Aspirin, Losartan)</option>
+                    <option value="wellness_rx.jpg">General Health Wellness (Zinc, Multivitamin)</option>
+                    <option value="migraine_rx.jpg">Migraine Pain Relief (Naproxen, Paracetamol)</option>
+                    <option value="cold_rx.jpg">General Cold & Cough (Paracetamol, Amoxicillin, Cetirizine)</option>
+                    <option value="standard_rx.jpg">Standard Rx (Paracetamol, Amoxicillin)</option>
+                </select>
+
+                <!-- Live Preview text -->
+                <div class="p-3 bg-light rounded font-monospace small mb-3 d-none" id="prescriptionPreviewContainer" style="white-space: pre-wrap; max-height: 250px; overflow-y: auto;">
+                </div>
+
+                <div class="text-center py-4 border rounded-3 border-dashed" id="scanButtonPlaceholder">
+                    <i class="fa-solid fa-qrcode fs-1 text-muted mb-3 d-block"></i>
+                    <span class="text-muted small">Select a template above to simulate scanning.</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Matching results (Right) -->
+        <div class="col-md-7 mb-4">
+            <!-- Results Card -->
+            <div class="card border-0 bg-white shadow-sm h-100 rounded-3 d-none" id="resultsCard">
+                <div class="card-header bg-transparent py-3 border-0 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold text-dark"><i class="fa-solid fa-circle-check text-success me-2"></i>Matched Products</h5>
+                    <button type="button" class="btn btn-primary btn-sm fw-bold shadow-sm" id="addAllBtn">
+                        <i class="fa-solid fa-cart-plus me-1"></i>Add All to Cart
+                    </button>
+                </div>
+                <div class="card-body">
+                    <!-- Extracted Text preview -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold small uppercase text-secondary mb-2">Parsed Rx Text Findings</h6>
+                        <div class="p-3 bg-light rounded text-dark font-monospace small" id="extractedTextContainer" style="white-space: pre-wrap;"></div>
+                    </div>
+
+                    <!-- Matching Inventory Items -->
+                    <div>
+                        <h6 class="fw-bold small uppercase text-secondary mb-3">Inventory Matches Available</h6>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Medicine Name</th>
+                                        <th>Batch</th>
+                                        <th>Price</th>
+                                        <th>Status</th>
+                                        <th class="text-end">Billing</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="matchesTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Placeholder Card -->
+            <div class="card border-0 bg-white shadow-sm h-100 rounded-3 d-flex align-items-center justify-content-center py-5 border-dashed" id="placeholderCard" style="border-style: dashed !important;">
+                <div class="text-center p-5 text-secondary">
+                    <i class="fa-solid fa-file-invoice-dollar fs-1 mb-3 text-muted"></i>
+                    <h5 class="fw-semibold text-dark">Awaiting scan simulation...</h5>
+                    <p class="small mb-0">Select a template on the left panel to execute automatic text reading.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const pSelect = document.getElementById("mockPrescriptionSelect");
+    const pContainer = document.getElementById("prescriptionPreviewContainer");
+    const placeholderCard = document.getElementById("placeholderCard");
+    const resultsCard = document.getElementById("resultsCard");
+    const scanPlaceholder = document.getElementById("scanButtonPlaceholder");
+    
+    const extractedTextContainer = document.getElementById("extractedTextContainer");
+    const matchesTableBody = document.getElementById("matchesTableBody");
+    const addAllBtn = document.getElementById("addAllBtn");
+
+    let currentMatchedMeds = [];
+
+    const prescriptionTexts = {
+        "diabetes_rx.jpg": "Rx Prescription\nPatient: John Doe\n\n- Metformin 500mg\n- Glipizide 5mg\n- Sitagliptin 100mg",
+        "heart_rx.png": "Rx Cardiological Clinic\nPatient: Jane Smith\n\n- Atorvastatin 10mg\n- Metoprolol 50mg\n- Lisinopril 10mg",
+        "acidity_rx.jpg": "Rx Gastro Clinic\nPatient: Robert Dow\n\n- Pantoprazole 40mg\n- Omeprazole 20mg",
+        "gastro_rx.jpg": "Rx Gastroenterology\nPatient: Emily Watson\n\n- Loperamide 2mg\n- Pantoprazole 40mg",
+        "arthritis_rx.jpg": "Rx Ortho Clinic\nPatient: Alice Johnson\n\n- Ibuprofen 400mg\n- Naproxen 500mg",
+        "vitamin_rx.jpg": "Rx Wellness Plan\nPatient: David Brown\n\n- Vitamin C 1000mg\n- Vitamin D3 5000IU\n- Zinc 50mg",
+        "allergy_rx.jpg": "Rx Allergy Relief\nPatient: Chris Evans\n\n- Loratadine 10mg\n- Fexofenadine 120mg",
+        "asthma_rx.jpg": "Rx Pulmonary Care\nPatient: Bruce Banner\n\n- Cetirizine 10mg\n- Loratadine 10mg",
+        "surgery_rx.jpg": "Rx Post-Op Recovery\nPatient: Tony Stark\n\n- Tramadol 50mg\n- Ibuprofen 400mg",
+        "bronchitis_rx.jpg": "Rx Chest Specialist\nPatient: Steve Rogers\n\n- Azithromycin 250mg\n- Ciprofloxacin 500mg",
+        "stroke_rx.jpg": "Rx Stroke Prevention\nPatient: Natasha Romanoff\n\n- Aspirin 81mg\n- Losartan 50mg",
+        "wellness_rx.jpg": "Rx General Health\nPatient: Wanda Maximoff\n\n- Zinc 50mg\n- Multivitamin 1000mg",
+        "migraine_rx.jpg": "Rx Pain Management\nPatient: Clint Barton\n\n- Naproxen 500mg\n- Paracetamol 650mg",
+        "cold_rx.jpg": "Rx General Cold\nPatient: Peter Parker\n\n- Paracetamol 650mg\n- Amoxicillin 500mg\n- Cetirizine 10mg",
+        "standard_rx.jpg": "Prescription Rx\nPatient Name: John Doe\n\n1. Paracetamol 650mg - 2 times a day\n2. Amoxicillin 500mg - 3 times a day for 5 days\n3. Cetirizine 10mg - once daily at night\n\nRefills: 0"
+    };
+
+    window.onMockSelectChange = function() {
+        const val = pSelect.value;
+        if (!val) {
+            pContainer.classList.add("d-none");
+            scanPlaceholder.classList.remove("d-none");
+            placeholderCard.classList.remove("d-none");
+            resultsCard.classList.add("d-none");
+            return;
+        }
+        
+        pContainer.innerText = "PRESCRIPTION DETAILS TEXT:\n\n" + prescriptionTexts[val];
+        pContainer.classList.remove("d-none");
+        scanPlaceholder.classList.add("d-none");
+        
+        simulateOCR(val);
+    };
+
+    function simulateOCR(filename) {
+        // Build mock form payload to query OCR endpoint on port 5000
+        const mockFile = new File(["mock content"], filename, { type: "image/jpeg" });
+        const formData = new FormData();
+        formData.append("prescription_file", mockFile);
+        
+        // Query the OCR engine on main pharmacy app
+        fetch('http://127.0.0.1:5000/prescription-ocr', {
+            method: 'POST',
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                placeholderCard.classList.add("d-none");
+                resultsCard.classList.remove("d-none");
+                
+                extractedTextContainer.innerText = data.extracted_text;
+                currentMatchedMeds = data.medicines;
+                
+                let tbodyHtml = "";
+                if (data.medicines.length > 0) {
+                    data.medicines.forEach(m => {
+                        let stockBadge = "";
+                        let actionBtn = "";
+                        
+                        if (m.expired) {
+                            stockBadge = `<span class="badge bg-danger">Expired</span>`;
+                            actionBtn = `<button class="btn btn-secondary btn-xs py-0 px-2 fw-semibold" disabled style="font-size:0.75rem;">Unavailable</button>`;
+                        } else if (m.stock <= 0) {
+                            stockBadge = `<span class="badge bg-danger">Out of Stock</span>`;
+                            actionBtn = `<button class="btn btn-secondary btn-xs py-0 px-2 fw-semibold" disabled style="font-size:0.75rem;">Unavailable</button>`;
+                        } else {
+                            stockBadge = `<span class="badge bg-success">${m.stock} units</span>`;
+                            actionBtn = `<button class="btn btn-primary btn-xs py-0 px-2 fw-semibold" style="font-size:0.75rem;" onclick="addToCustomerCart({id: ${m.id}, name: '${m.name}', batch: '${m.batch}', price: ${m.price}, stock: ${m.stock}}, 1)"><i class="fa-solid fa-cart-plus me-1"></i>Add</button>`;
+                        }
+                        
+                        tbodyHtml += `
+                        <tr>
+                            <td><b>${m.name}</b></td>
+                            <td><code>${m.batch}</code></td>
+                            <td>₹${m.price.toFixed(2)}</td>
+                            <td>${stockBadge}</td>
+                            <td class="text-end">${actionBtn}</td>
+                        </tr>`;
+                    });
+                } else {
+                    tbodyHtml = `<tr><td colspan="5" class="text-center text-muted small py-3">No matching medicines found in inventory.</td></tr>`;
+                }
+                
+                matchesTableBody.innerHTML = tbodyHtml;
+            } else {
+                alert(`Scanning simulation failed: ${data.message}`);
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            alert("Error communicating with main OCR diagnostic parser.");
+        });
+    }
+
+    addAllBtn.addEventListener("click", function() {
+        if (currentMatchedMeds.length === 0) {
+            alert("No available medicines to add.");
+            return;
+        }
+        
+        let count = 0;
+        currentMatchedMeds.forEach(m => {
+            if (!m.expired && m.stock > 0) {
+                addToCustomerCart({
+                    id: m.id,
+                    name: m.name,
+                    batch: m.batch,
+                    price: m.price,
+                    stock: m.stock
+                }, 1);
+                count++;
+            }
+        });
+        
+        if (count > 0) {
+            alert(`Added ${count} matched medicines to your cart!`);
+        } else {
+            alert("All matching items are currently out of stock or expired.");
+        }
+    });
+</script>
+{% endblock %}

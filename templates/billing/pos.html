@@ -1,0 +1,524 @@
+{% extends 'base.html' %}
+
+{% block title %}POS Billing - Rx Health POS{% endblock %}
+{% block page_title %}Point of Sale Billing{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Left panel: Cart & Medicines search -->
+    <div class="col-lg-8">
+        <!-- Customer Selection -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-7">
+                        <label for="customerSelect" class="form-label fw-semibold"><i class="fa-solid fa-user me-2 text-primary"></i>Select Patient / Customer</label>
+                        <select class="form-select" id="customerSelect">
+                            <option value="" data-membership-type="Regular" data-membership-active="false">Walk-in Customer (No Account)</option>
+                            {% for cust in customers %}
+                            <option value="{{ cust.id }}" data-phone="{{ cust.phone }}" data-points="{{ cust.loyalty_points }}" data-membership-type="{{ cust.membership_type }}" data-membership-active="{{ 'true' if cust.is_membership_active else 'false' }}">
+                                {{ cust.name }} ({% if cust.phone %}{{ cust.phone }}{% else %}No Phone{% endif %}) - Plan: {{ cust.membership_type }} {% if cust.membership_type != 'Regular' %}({% if cust.is_membership_active %}Active{% else %}Expired{% endif %}){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-5 mt-md-4 pt-md-2 text-md-end">
+                        <a href="{{ url_for('customers.add') }}" target="_blank" class="btn btn-outline-primary btn-sm">
+                            <i class="fa-solid fa-user-plus me-1"></i>New Patient Profile
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Medicine Search -->
+        <div class="card mb-4 position-relative">
+            <div class="card-body">
+                <label for="medicineSearch" class="form-label fw-semibold"><i class="fa-solid fa-magnifying-glass me-2 text-primary"></i>Search Medicine</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-end-0 text-muted"><i class="fa-solid fa-pills"></i></span>
+                    <input type="text" class="form-control border-start-0" id="medicineSearch" placeholder="Type medicine name or batch number to search..." autocomplete="off">
+                </div>
+                <!-- Autocomplete List -->
+                <div id="suggestionsList" class="autocomplete-suggestions d-none"></div>
+            </div>
+        </div>
+
+        <!-- Cart Table -->
+        <div class="card">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0 fw-bold"><i class="fa-solid fa-shopping-cart text-primary me-2"></i>Checkout Cart</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" id="cartTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Medicine Item</th>
+                                <th width="120">Price (₹)</th>
+                                <th width="100">Tax</th>
+                                <th width="120">Quantity</th>
+                                <th width="120" class="text-end">Subtotal</th>
+                                <th width="60" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cartItems">
+                            <tr id="emptyCartRow">
+                                <td colspan="6" class="text-center py-5 text-secondary">
+                                    <i class="fa-solid fa-basket-shopping fs-2 mb-2 d-block"></i>
+                                    Checkout cart is empty. Add medicines using the search box above.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right panel: Totals & Payments -->
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0 fw-bold"><i class="fa-solid fa-receipt text-primary me-2"></i>Payment Summary</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-secondary">Subtotal (Gross):</span>
+                    <span class="fw-bold" id="summarySubtotal">₹0.00</span>
+                </div>
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-secondary">GST / Tax Amount:</span>
+                    <span class="fw-bold text-success" id="summaryTax">₹0.00</span>
+                </div>
+                <div class="d-flex justify-content-between mb-3 d-none" id="membershipDiscountRow">
+                    <span class="text-secondary" id="membershipDiscountLabel">Membership Discount (0%):</span>
+                    <span class="fw-bold text-danger" id="summaryMembershipDiscount">-₹0.00</span>
+                </div>
+                
+                <!-- Discount row -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-secondary">Discount Amount (₹):</span>
+                        <input type="number" class="form-control form-control-sm text-end" id="discountInput" style="width: 100px;" value="0.00" min="0" step="0.01">
+                    </div>
+                </div>
+
+                <hr class="my-4">
+
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <span class="fs-5 fw-semibold text-secondary">Net Payable:</span>
+                    <span class="fs-4 fw-bold text-primary" id="summaryTotal">₹0.00</span>
+                </div>
+
+                <!-- Payment Mode selection -->
+                <div class="mb-4">
+                    <label class="form-label fw-semibold"><i class="fa-solid fa-credit-card me-2 text-primary"></i>Payment Mode</label>
+                    <div class="row g-2">
+                        <div class="col-4">
+                            <input type="radio" class="btn-check" name="payment_mode" id="pm_cash" value="Cash" checked>
+                            <label class="btn btn-outline-secondary w-100 py-2 small" for="pm_cash">
+                                <i class="fa-solid fa-money-bill-wave d-block mb-1"></i>Cash
+                            </label>
+                        </div>
+                        <div class="col-4">
+                            <input type="radio" class="btn-check" name="payment_mode" id="pm_card" value="Card">
+                            <label class="btn btn-outline-secondary w-100 py-2 small" for="pm_card">
+                                <i class="fa-solid fa-credit-card d-block mb-1"></i>Card
+                            </label>
+                        </div>
+                        <div class="col-4">
+                            <input type="radio" class="btn-check" name="payment_mode" id="pm_upi" value="UPI">
+                            <label class="btn btn-outline-secondary w-100 py-2 small" for="pm_upi">
+                                <i class="fa-solid fa-mobile-screen d-block mb-1"></i>UPI
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary w-100 py-3 fw-bold fs-5 shadow" id="checkoutBtn" disabled>
+                    <i class="fa-solid fa-check-double me-2"></i>Complete Checkout
+                </button>
+                <button class="btn btn-outline-danger w-100 mt-2 py-2 fw-semibold" id="clearCartBtn" type="button" onclick="clearPOSState()">
+                    <i class="fa-solid fa-trash-can me-2"></i>Clear Cart Data
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let cart = [];
+    const searchInput = document.getElementById('medicineSearch');
+    const suggestionsList = document.getElementById('suggestionsList');
+    const cartItems = document.getElementById('cartItems');
+    const emptyCartRow = document.getElementById('emptyCartRow');
+    const checkoutBtn = document.getElementById('checkoutBtn');
+    
+    // Summary DOM inputs
+    const summarySubtotal = document.getElementById('summarySubtotal');
+    const summaryTax = document.getElementById('summaryTax');
+    const discountInput = document.getElementById('discountInput');
+    const summaryTotal = document.getElementById('summaryTotal');
+    const customerSelect = document.getElementById('customerSelect');
+
+    // Autocomplete Search logic
+    searchInput.addEventListener('input', function() {
+        const query = searchInput.value.trim();
+        if (query.length < 2) {
+            suggestionsList.classList.add('d-none');
+            return;
+        }
+
+        fetch(`/api/search-medicines?q=${encodeURIComponent(query)}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.length === 0) {
+                    suggestionsList.innerHTML = `<div class="p-3 text-center text-muted small">No available stock items found.</div>`;
+                } else {
+                    let html = "";
+                    data.forEach(med => {
+                        html += `
+                        <div class="suggestion-item d-flex justify-content-between align-items-center" onclick='addToCart(${JSON.stringify(med)})'>
+                            <div>
+                                <span class="fw-bold">${med.name}</span>
+                                <span class="small text-secondary d-block">Batch: ${med.batch} | Exp: ${med.expiry_date}</span>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-primary">₹${med.selling_price.toFixed(2)}</span>
+                                <span class="small text-secondary d-block">${med.stock_quantity} available</span>
+                            </div>
+                        </div>`;
+                    });
+                    suggestionsList.innerHTML = html;
+                }
+                suggestionsList.classList.remove('d-none');
+            });
+    });
+
+    // Close autocomplete on click outside
+    document.addEventListener('click', function(e) {
+        if (e.target !== searchInput) {
+            suggestionsList.classList.add('d-none');
+        }
+    });
+
+    // Add item to cart logic
+    function addToCart(med) {
+        // Clear search box and close suggestion
+        searchInput.value = "";
+        suggestionsList.classList.add('d-none');
+
+        // Check if item already exists in cart
+        const existing = cart.find(item => item.id === med.id);
+        if (existing) {
+            if (existing.quantity < med.stock_quantity) {
+                existing.quantity++;
+            } else {
+                alert(`Insufficient stocks available. Max available stock is ${med.stock_quantity}.`);
+            }
+        } else {
+            cart.push({
+                id: med.id,
+                name: med.name,
+                batch: med.batch,
+                price: med.selling_price,
+                gst_tax: med.gst_tax,
+                stock: med.stock_quantity,
+                quantity: 1
+            });
+        }
+        
+        renderCart();
+    }
+
+    function removeCartItem(medId) {
+        cart = cart.filter(item => item.id !== medId);
+        renderCart();
+    }
+
+    function updateQuantity(medId, qty) {
+        const item = cart.find(item => item.id === medId);
+        if (item) {
+            qty = parseInt(qty);
+            if (qty > item.stock) {
+                alert(`Insufficient stock. Reverting to maximum available: ${item.stock}.`);
+                item.quantity = item.stock;
+            } else if (qty < 1 || isNaN(qty)) {
+                item.quantity = 1;
+            } else {
+                item.quantity = qty;
+            }
+            renderCart();
+        }
+    }
+
+    // Render cart items HTML and update calculations
+    function renderCart() {
+        if (cart.length === 0) {
+            emptyCartRow.classList.remove('d-none');
+            // Remove previous item rows
+            document.querySelectorAll('.cart-item-row').forEach(row => row.remove());
+            checkoutBtn.disabled = true;
+            updateSummaries(0, 0);
+            savePOSState();
+            return;
+        }
+
+        emptyCartRow.classList.add('d-none');
+        document.querySelectorAll('.cart-item-row').forEach(row => row.remove());
+
+        let grossTotal = 0;
+        let taxTotal = 0;
+
+        cart.forEach(item => {
+            const itemGross = item.price * item.quantity;
+            const itemTax = itemGross * (item.gst_tax / 100);
+            const itemSubtotal = itemGross + itemTax;
+
+            grossTotal += itemGross;
+            taxTotal += itemTax;
+
+            const tr = document.createElement('tr');
+            tr.className = 'cart-item-row';
+            tr.innerHTML = `
+                <td>
+                    <b>${item.name}</b><br>
+                    <code class="small text-secondary">Batch: ${item.batch}</code>
+                </td>
+                <td>₹${item.price.toFixed(2)}</td>
+                <td><span class="small text-secondary">${item.gst_tax}%</span></td>
+                <td>
+                    <input type="number" class="form-control form-control-sm" style="width: 80px;" min="1" max="${item.stock}" value="${item.quantity}" onchange="updateQuantity(${item.id}, this.value)">
+                </td>
+                <td class="text-end fw-bold">₹${itemSubtotal.toFixed(2)}</td>
+                <td class="text-center">
+                    <button class="btn btn-outline-danger btn-xs border-0 py-0" onclick="removeCartItem(${item.id})">
+                        <i class="fa-solid fa-circle-minus"></i>
+                    </button>
+                </td>
+            `;
+            cartItems.appendChild(tr);
+        });
+
+        checkoutBtn.disabled = false;
+        updateSummaries(grossTotal, taxTotal);
+        savePOSState();
+    }
+
+    function updateSummaries(gross, tax) {
+        summarySubtotal.innerText = `₹${gross.toFixed(2)}`;
+        summaryTax.innerText = `₹${tax.toFixed(2)}`;
+        
+        let discount = parseFloat(discountInput.value) || 0.0;
+        if (discount < 0) {
+            discount = 0;
+            discountInput.value = "0.00";
+        }
+        
+        // Membership Discount
+        const selectedOption = customerSelect.options[customerSelect.selectedIndex];
+        const isMemActive = selectedOption.getAttribute('data-membership-active') === 'true';
+        const memType = selectedOption.getAttribute('data-membership-type');
+        const mRow = document.getElementById('membershipDiscountRow');
+        const mLabel = document.getElementById('membershipDiscountLabel');
+        const mVal = document.getElementById('summaryMembershipDiscount');
+        
+        let memDiscount = 0.0;
+        if (isMemActive) {
+            if (memType === 'Silver') {
+                memDiscount = gross * 0.05;
+            } else if (memType === 'Gold') {
+                memDiscount = gross * 0.10;
+            }
+        }
+        
+        if (memDiscount > 0) {
+            mRow.classList.remove('d-none');
+            mLabel.innerText = `Membership Discount (${memType === 'Silver' ? '5%' : '10%'}):`;
+            mVal.innerText = `-₹${memDiscount.toFixed(2)}`;
+        } else {
+            mRow.classList.add('d-none');
+        }
+        
+        let net = (gross + tax) - discount - memDiscount;
+        if (net < 0) net = 0;
+        
+        summaryTotal.innerText = `₹${net.toFixed(2)}`;
+    }
+
+    discountInput.addEventListener('input', () => {
+        let gross = 0;
+        let tax = 0;
+        cart.forEach(item => {
+            const itemGross = item.price * item.quantity;
+            gross += itemGross;
+            tax += itemGross * (item.gst_tax / 100);
+        });
+        updateSummaries(gross, tax);
+        savePOSState();
+    });
+
+    customerSelect.addEventListener('change', () => {
+        let gross = 0;
+        let tax = 0;
+        cart.forEach(item => {
+            const itemGross = item.price * item.quantity;
+            gross += itemGross;
+            tax += itemGross * (item.gst_tax / 100);
+        });
+        updateSummaries(gross, tax);
+        savePOSState();
+    });
+
+    document.querySelectorAll('input[name="payment_mode"]').forEach(radio => {
+        radio.addEventListener('change', savePOSState);
+    });
+
+    function savePOSState() {
+        const selectedPaymentMode = document.querySelector('input[name="payment_mode"]:checked')?.value || 'Cash';
+        const posState = {
+            cart: cart,
+            customerId: customerSelect.value,
+            discount: discountInput.value,
+            paymentMode: selectedPaymentMode
+        };
+        localStorage.setItem('pos_draft', JSON.stringify(posState));
+    }
+
+    window.clearPOSState = function() {
+        if (confirm("Are you sure you want to clear all POS cart and payment data?")) {
+            localStorage.removeItem('pos_draft');
+            cart = [];
+            customerSelect.value = "";
+            discountInput.value = "0.00";
+            document.getElementById('pm_cash').checked = true;
+            renderCart();
+        }
+    }
+
+    // Handle checkout POST call
+    checkoutBtn.addEventListener('click', function() {
+        let gross = 0;
+        cart.forEach(item => {
+            gross += item.price * item.quantity;
+        });
+        const selectedOption = customerSelect.options[customerSelect.selectedIndex];
+        const isMemActive = selectedOption.getAttribute('data-membership-active') === 'true';
+        const memType = selectedOption.getAttribute('data-membership-type');
+        let memDiscount = 0.0;
+        if (isMemActive) {
+            if (memType === 'Silver') {
+                memDiscount = gross * 0.05;
+            } else if (memType === 'Gold') {
+                memDiscount = gross * 0.10;
+            }
+        }
+
+        const payload = {
+            customer_id: customerSelect.value || null,
+            discount: (parseFloat(discountInput.value) || 0) + memDiscount,
+            payment_mode: document.querySelector('input[name="payment_mode"]:checked').value,
+            cart: cart.map(item => ({
+                medicine_id: item.id,
+                quantity: item.quantity
+            })),
+            online_order_id: {% if online_order %}{{ online_order.id }}{% else %}null{% endif %}
+        };
+
+        checkoutBtn.disabled = true;
+        checkoutBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Saving Transaction...`;
+
+        fetch('/billing/checkout', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.success) {
+                // Clear cart and redirect
+                cart = [];
+                localStorage.removeItem('pos_draft');
+                window.location.href = `/billing/invoice/${res.sale_id}`;
+            } else {
+                alert(`Checkout Failed: ${res.message}`);
+                checkoutBtn.disabled = false;
+                checkoutBtn.innerHTML = `<i class="fa-solid fa-check-double me-2"></i>Complete Checkout`;
+            }
+        })
+        .catch(err => {
+            console.error("Checkout submission error:", err);
+            alert("An error occurred during billing submission.");
+            checkoutBtn.disabled = false;
+            checkoutBtn.innerHTML = `<i class="fa-solid fa-check-double me-2"></i>Complete Checkout`;
+        });
+    });
+
+    // Check if medicine ID is passed in URL query params on load
+    document.addEventListener("DOMContentLoaded", function() {
+        // Load draft state from localStorage if exists
+        const savedStateStr = localStorage.getItem('pos_draft');
+        if (savedStateStr) {
+            try {
+                const state = JSON.parse(savedStateStr);
+                if (state.cart && Array.isArray(state.cart)) {
+                    cart = state.cart;
+                }
+                if (state.customerId) {
+                    customerSelect.value = state.customerId;
+                }
+                if (state.discount) {
+                    discountInput.value = state.discount;
+                }
+                if (state.paymentMode) {
+                    const radio = document.querySelector(`input[name="payment_mode"][value="${state.paymentMode}"]`);
+                    if (radio) {
+                        radio.checked = true;
+                    }
+                }
+            } catch (e) {
+                console.error("Failed to parse saved POS state:", e);
+            }
+        }
+
+        {% if online_order %}
+        // Pre-populate with online order items
+        const onlineCart = [];
+        {% for item in online_order.items %}
+        onlineCart.push({
+            id: {{ item.medicine_id }},
+            name: "{{ item.medicine.name }}",
+            batch: "{{ item.medicine.batch_number }}",
+            price: {{ item.price }},
+            gst_tax: {{ item.medicine.gst_tax }},
+            stock: {{ item.medicine.stock_quantity }},
+            quantity: {{ item.quantity }}
+        });
+        {% endfor %}
+        cart = onlineCart;
+        savePOSState();
+        {% endif %}
+
+        renderCart();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const medId = urlParams.get('med_id');
+        if (medId) {
+            // Fetch medicine info and append to cart
+            fetch(`/api/search-medicines?med_id=${encodeURIComponent(medId)}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.length > 0) {
+                        addToCart(data[0]);
+                    }
+                })
+                .catch(err => console.error("Error loading medicine from URL parameter:", err));
+        }
+    });
+</script>
+{% endblock %}

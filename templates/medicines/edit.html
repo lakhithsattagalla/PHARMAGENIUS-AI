@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Medicine - Rx Health POS{% endblock %}
+{% block page_title %}Modify Medicine Details{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold"><i class="fa-solid fa-pen-to-square text-primary me-2"></i>Edit Medicine #{{ medicine.id }}</h5>
+                <a href="{{ url_for('medicines.index') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fa-solid fa-arrow-left me-2"></i>Back to Inventory
+                </a>
+            </div>
+            
+            <div class="card-body">
+                <form action="{{ url_for('medicines.edit', id=medicine.id) }}" method="POST" enctype="multipart/form-data">
+                    <div class="row g-3 mb-4">
+                        <!-- Medicine Name -->
+                        <div class="col-md-6">
+                            <label for="name" class="form-label fw-semibold">Medicine Name *</label>
+                            <input type="text" class="form-control" id="name" name="name" value="{{ medicine.name }}" required>
+                        </div>
+                        
+                        <!-- Batch Number -->
+                        <div class="col-md-6">
+                            <label for="batch_number" class="form-label fw-semibold">Batch Number *</label>
+                            <input type="text" class="form-control" id="batch_number" name="batch_number" value="{{ medicine.batch_number }}" required>
+                        </div>
+
+                        <!-- Category -->
+                        <div class="col-md-6">
+                            <label for="category_id" class="form-label fw-semibold">Category *</label>
+                            <select class="form-select" id="category_id" name="category_id" required>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}" {% if medicine.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Supplier -->
+                        <div class="col-md-6">
+                            <label for="supplier_id" class="form-label fw-semibold">Supplier</label>
+                            <select class="form-select" id="supplier_id" name="supplier_id">
+                                <option value="">Select Supplier (Optional)</option>
+                                {% for sup in suppliers %}
+                                <option value="{{ sup.id }}" {% if medicine.supplier_id == sup.id %}selected{% endif %}>{{ sup.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Manufacturing Date -->
+                        <div class="col-md-6">
+                            <label for="manufacturing_date" class="form-label fw-semibold">Manufacturing Date</label>
+                            <input type="date" class="form-control" id="manufacturing_date" name="manufacturing_date" value="{{ medicine.manufacturing_date.strftime('%Y-%m-%d') if medicine.manufacturing_date else '' }}">
+                        </div>
+
+                        <!-- Expiry Date -->
+                        <div class="col-md-6">
+                            <label for="expiry_date" class="form-label fw-semibold">Expiry Date *</label>
+                            <input type="date" class="form-control" id="expiry_date" name="expiry_date" value="{{ medicine.expiry_date.strftime('%Y-%m-%d') }}" required>
+                        </div>
+
+                        <!-- Purchase Price -->
+                        <div class="col-md-4">
+                            <label for="purchase_price" class="form-label fw-semibold">Purchase Price (₹) *</label>
+                            <input type="number" class="form-control" id="purchase_price" name="purchase_price" step="0.01" min="0" value="{{ medicine.purchase_price }}" required>
+                        </div>
+
+                        <!-- Selling Price -->
+                        <div class="col-md-4">
+                            <label for="selling_price" class="form-label fw-semibold">Selling Price (₹) *</label>
+                            <input type="number" class="form-control" id="selling_price" name="selling_price" step="0.01" min="0" value="{{ medicine.selling_price }}" required>
+                        </div>
+
+                        <!-- GST/Tax -->
+                        <div class="col-md-4">
+                            <label for="gst_tax" class="form-label fw-semibold">GST/Tax Rate (%) *</label>
+                            <select class="form-select" id="gst_tax" name="gst_tax" required>
+                                <option value="0" {% if medicine.gst_tax == 0 %}selected{% endif %}>0% (No Tax)</option>
+                                <option value="5" {% if medicine.gst_tax == 5 %}selected{% endif %}>5%</option>
+                                <option value="12" {% if medicine.gst_tax == 12 %}selected{% endif %}>12%</option>
+                                <option value="18" {% if medicine.gst_tax == 18 %}selected{% endif %}>18%</option>
+                                <option value="28" {% if medicine.gst_tax == 28 %}selected{% endif %}>28%</option>
+                            </select>
+                        </div>
+
+                        <!-- Stock Quantity -->
+                        <div class="col-md-6">
+                            <label for="stock_quantity" class="form-label fw-semibold">Stock Quantity *</label>
+                            <input type="number" class="form-control" id="stock_quantity" name="stock_quantity" min="0" value="{{ medicine.stock_quantity }}" required>
+                        </div>
+
+                        <!-- Low Stock Warning Level -->
+                        <div class="col-md-6">
+                            <label for="min_stock_level" class="form-label fw-semibold">Low Stock Warning Threshold *</label>
+                            <input type="number" class="form-control" id="min_stock_level" name="min_stock_level" min="1" value="{{ medicine.min_stock_level }}" required>
+                        </div>
+
+                        <!-- Current Image Preview & Replacement -->
+                        <div class="col-md-12">
+                            <label for="image" class="form-label fw-semibold">Replace Packaging Image</label>
+                            <div class="d-flex align-items-center gap-3 mb-2">
+                                {% if medicine.image_path %}
+                                <div>
+                                    <div class="small text-secondary mb-1">Current Image:</div>
+                                    <img src="{{ url_for('serve_upload', filename=medicine.image_path) }}" alt="{{ medicine.name }}" class="rounded border shadow-sm" style="width: 80px; height: 80px; object-fit: cover;">
+                                </div>
+                                {% endif %}
+                                <div class="flex-grow-1">
+                                    <input type="file" class="form-control" id="image" name="image" accept="image/*">
+                                    <div class="form-text small">Supported formats: JPG, PNG, WEBP, GIF. Max size 2MB. Leave blank to keep existing.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border-top pt-3 text-end">
+                        <a href="{{ url_for('medicines.index') }}" class="btn btn-outline-secondary me-2">Cancel</a>
+                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-2"></i>Update Medicine</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

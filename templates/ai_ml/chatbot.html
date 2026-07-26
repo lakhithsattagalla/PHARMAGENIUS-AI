@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block title %}Pharmacy Chatbot - Rx Health POS{% endblock %}
+{% block page_title %}Pharmacy FAQ Assistant{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-transparent d-flex align-items-center gap-2">
+                <i class="fa-solid fa-comments text-primary fs-4"></i>
+                <h5 class="mb-0 fw-bold">Rx Assistant Bot</h5>
+            </div>
+            
+            <div class="card-body d-flex flex-column gap-3">
+                <!-- Chat Window container -->
+                <div class="chatbot-chatbox d-flex flex-column" id="chatbox">
+                    <div class="chat-bubble bot">
+                        Hello! I am your <b>Rx Pharmacy Assistant</b>. How can I help you today?
+                        <br/><br/>
+                        You can ask me about:
+                        <ul class="mb-0 mt-1 ps-3 small">
+                            <li>Store hours and consulting times</li>
+                            <li>Home delivery rules</li>
+                            <li>Prescription return and exchange guidelines</li>
+                            <li>Generics vs Brand-name drug prices</li>
+                            <li>Checking inventory stocks (e.g., "Do you have Amoxicillin?")</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Suggestion Quick Clicks -->
+                <div class="d-flex flex-wrap gap-2 py-2">
+                    <button class="btn btn-outline-secondary btn-xs small px-2 py-1" onclick="sendSuggestion('What are your store hours?')">Store Hours</button>
+                    <button class="btn btn-outline-secondary btn-xs small px-2 py-1" onclick="sendSuggestion('Generic vs Brand drugs')">Generic Drugs</button>
+                    <button class="btn btn-outline-secondary btn-xs small px-2 py-1" onclick="sendSuggestion('Do you offer home delivery?')">Home Delivery</button>
+                    <button class="btn btn-outline-secondary btn-xs small px-2 py-1" onclick="sendSuggestion('What is your drug return policy?')">Return Policy</button>
+                </div>
+
+                <!-- Input Box Form -->
+                <div class="input-group">
+                    <input type="text" class="form-control py-2" id="chatInput" placeholder="Type your pharmacy-related question here..." onkeypress="handleKeyPress(event)">
+                    <button class="btn btn-primary px-4" type="button" id="sendBtn" onclick="sendMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const chatbox = document.getElementById("chatbox");
+    const chatInput = document.getElementById("chatInput");
+    const sendBtn = document.getElementById("sendBtn");
+
+    function scrollChatToBottom() {
+        chatbox.scrollTop = chatbox.scrollHeight;
+    }
+
+    function appendMessage(text, sender) {
+        const bubble = document.createElement("div");
+        bubble.className = `chat-bubble ${sender}`;
+        bubble.innerHTML = text;
+        chatbox.appendChild(bubble);
+        scrollChatToBottom();
+    }
+
+    function sendMessage() {
+        const msg = chatInput.value.trim();
+        if (!msg) return;
+
+        // Append user bubble
+        appendMessage(msg, "user");
+        chatInput.value = "";
+
+        // Append thinking indicator
+        const thinkingBubble = document.createElement("div");
+        thinkingBubble.className = "chat-bubble bot text-muted small";
+        thinkingBubble.id = "thinkingBubble";
+        thinkingBubble.innerHTML = `<i class="fa-solid fa-ellipsis fa-bounce"></i> Rx Assistant is typing...`;
+        chatbox.appendChild(thinkingBubble);
+        scrollChatToBottom();
+
+        // AJAX request to backend
+        fetch('/chatbot', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: msg })
+        })
+        .then(res => res.json())
+        .then(res => {
+            // Remove thinking bubble
+            document.getElementById("thinkingBubble").remove();
+            appendMessage(res.response, "bot");
+        })
+        .catch(err => {
+            console.error(err);
+            document.getElementById("thinkingBubble").remove();
+            appendMessage("Sorry, I encountered a communication error with the backend services.", "bot");
+        });
+    }
+
+    function sendSuggestion(text) {
+        chatInput.value = text;
+        sendMessage();
+    }
+
+    function handleKeyPress(event) {
+        if (event.key === 'Enter') {
+            sendMessage();
+        }
+    }
+</script>
+{% endblock %}

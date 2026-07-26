@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block title %}Supplier Details - Rx Health POS{% endblock %}
+{% block page_title %}Supplier Profile{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Supplier Bio Card (Left) -->
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold"><i class="fa-solid fa-truck-field me-2 text-primary"></i>Company Info</h5>
+                <a href="{{ url_for('suppliers.index') }}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i></a>
+            </div>
+            <div class="card-body">
+                <h4 class="fw-bold mb-3">{{ supplier.name }}</h4>
+                <ul class="list-group list-group-flush small">
+                    <li class="list-group-item d-flex justify-content-between px-0 py-3">
+                        <span class="text-secondary">Representative:</span>
+                        <span class="fw-semibold">{{ supplier.contact_name or 'N/A' }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0 py-3">
+                        <span class="text-secondary">Email Address:</span>
+                        <span class="fw-semibold">
+                            {% if supplier.email %}
+                            <a href="mailto:{{ supplier.email }}">{{ supplier.email }}</a>
+                            {% else %}
+                            N/A
+                            {% endif %}
+                        </span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between px-0 py-3">
+                        <span class="text-secondary">Phone Number:</span>
+                        <span class="fw-semibold">{{ supplier.phone or 'N/A' }}</span>
+                    </li>
+                    <li class="list-group-item px-0 py-3 border-bottom-0">
+                        <div class="text-secondary mb-1">Corporate Address:</div>
+                        <p class="fw-semibold mb-0" style="white-space: pre-line;">{{ supplier.address or 'No address registered.' }}</p>
+                    </li>
+                </ul>
+                <div class="border-top pt-3 mt-3 text-center">
+                    <a href="{{ url_for('suppliers.edit', id=supplier.id) }}" class="btn btn-primary btn-sm w-100"><i class="fa-solid fa-pen-to-square me-2"></i>Edit Profile</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Purchase History Card (Right) -->
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0 fw-bold"><i class="fa-solid fa-file-invoice me-2 text-primary"></i>Wholesale Purchase Orders</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if purchases %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="60">ID</th>
+                                <th>Purchase Date</th>
+                                <th>Items Bought</th>
+                                <th>Status</th>
+                                <th class="text-end">Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for p in purchases %}
+                            <tr>
+                                <td><code>#{{ p.id }}</code></td>
+                                <td>{{ p.purchase_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td>
+                                    <ul class="list-unstyled mb-0 small">
+                                        {% for item in p.items %}
+                                        <li><i class="fa-solid fa-angle-right me-1 text-primary"></i>{{ item.medicine.name }} (x{{ item.quantity }})</li>
+                                        {% endfor %}
+                                    </ul>
+                                </td>
+                                <td>
+                                    <span class="badge bg-success">{{ p.status }}</span>
+                                </td>
+                                <td class="text-end fw-bold">₹{{ "%.2f"|format(p.total_amount) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center p-4 text-secondary">
+                    <i class="fa-solid fa-file-invoice fs-2 mb-2 d-block"></i>
+                    No wholesale purchase records found for this supplier.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

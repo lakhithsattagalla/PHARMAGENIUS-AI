@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Customer - Rx Health POS{% endblock %}
+{% block page_title %}Register New Patient{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-transparent d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold"><i class="fa-solid fa-plus text-primary me-2"></i>Patient Profile Details</h5>
+                <a href="{{ url_for('customers.index') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="fa-solid fa-arrow-left me-2"></i>Back to Registry
+                </a>
+            </div>
+            
+            <div class="card-body">
+                <form action="{{ url_for('customers.add') }}" method="POST">
+                    <div class="mb-3">
+                        <label for="name" class="form-label fw-semibold">Patient Full Name *</label>
+                        <input type="text" class="form-control" id="name" name="name" placeholder="e.g. Emily Watson" required>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="phone" class="form-label fw-semibold">Phone Number</label>
+                            <input type="tel" class="form-control" id="phone" name="phone" placeholder="e.g. +1 555-0144">
+                            <div class="form-text small">Used for POS billing searches.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="email" class="form-label fw-semibold">Email Address</label>
+                            <input type="email" class="form-control" id="email" name="email" placeholder="e.g. emily@gmail.com">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="loyalty_points" class="form-label fw-semibold">Initial Loyalty Points</label>
+                        <input type="number" class="form-control" id="loyalty_points" name="loyalty_points" min="0" value="0">
+                        <div class="form-text small">Rewards points earned from legacy transactions.</div>
+                    </div>
+                    
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label for="membership_type" class="form-label fw-semibold">Monthly Membership Tier</label>
+                            <select class="form-select" id="membership_type" name="membership_type" onchange="autoCalculateExpiry()">
+                                <option value="Regular">Regular (No Benefits)</option>
+                                <option value="Silver">Silver Plan (₹199/mo - 5% POS Discount)</option>
+                                <option value="Gold">Gold Plan (₹399/mo - 10% POS Discount)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="membership_expiry" class="form-label fw-semibold">Membership Expiry Date</label>
+                            <input type="date" class="form-control" id="membership_expiry" name="membership_expiry">
+                            <div class="form-text small">Automatically set to 30 days if a membership plan is selected.</div>
+                        </div>
+                    </div>
+
+                    <div class="border-top pt-3 text-end">
+                        <button type="reset" class="btn btn-outline-secondary me-2">Clear</button>
+                        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-2"></i>Register Customer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function autoCalculateExpiry() {
+        const type = document.getElementById("membership_type").value;
+        const expiryInput = document.getElementById("membership_expiry");
+        
+        if (type === "Regular") {
+            expiryInput.value = "";
+            expiryInput.required = false;
+        } else {
+            const today = new Date();
+            today.setDate(today.getDate() + 30);
+            
+            const yyyy = today.getFullYear();
+            let mm = today.getMonth() + 1;
+            let dd = today.getDate();
+            
+            if (dd < 10) dd = '0' + dd;
+            if (mm < 10) mm = '0' + mm;
+            
+            expiryInput.value = yyyy + '-' + mm + '-' + dd;
+            expiryInput.required = true;
+        }
+    }
+</script>
+{% endblock %}

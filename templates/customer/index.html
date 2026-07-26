@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+
+{% block title %}Online Health Store - Rx Health Care{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero-banner {
+        background: linear-gradient(135deg, var(--primary-dark), var(--primary-color));
+        color: white;
+        border-radius: 20px;
+        padding: 4rem 2rem;
+        margin-bottom: 3rem;
+        box-shadow: 0 10px 30px rgba(0, 168, 150, 0.15);
+    }
+    
+    .filter-item {
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        color: var(--text-dark);
+        text-decoration: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    
+    .filter-item:hover, .filter-item.active {
+        background-color: var(--primary-color);
+        color: white !important;
+    }
+    
+    .med-card {
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid rgba(0,0,0,0.05);
+        background: white;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+    }
+    
+    .med-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.07);
+    }
+    
+    .search-input {
+        border-radius: 12px 0 0 12px;
+        border: 1px solid rgba(0,0,0,0.1);
+        padding: 0.8rem 1.2rem;
+        font-size: 1rem;
+    }
+    
+    .search-btn {
+        border-radius: 0 12px 12px 0;
+        padding: 0.8rem 1.8rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    
+    <!-- Hero Banner Section -->
+    <div class="hero-banner text-center text-md-start">
+        <div class="row align-items-center p-md-3">
+            <div class="col-md-8">
+                <span class="badge bg-white text-primary mb-3 py-2 px-3 fw-bold rounded-pill text-uppercase" style="font-size:0.8rem; letter-spacing:1px;">Express Home Delivery</span>
+                <h1 class="display-5 fw-bold mb-3">Healthcare & Prescriptions Delivered in 2 Hours</h1>
+                <p class="lead mb-0 opacity-90">Browse clinical medicines, premium cosmetics, and wellness products from our verified pharmacy inventory.</p>
+            </div>
+            <div class="col-md-4 text-center d-none d-md-block">
+                <i class="fa-solid fa-truck-fast text-white-50" style="font-size: 8rem;"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search bar & filters -->
+    <div class="row mb-5">
+        <div class="col-md-8 mx-auto">
+            <div class="input-group shadow-sm rounded-3 overflow-hidden">
+                <input type="text" id="storeSearchInput" class="form-control search-input border-end-0" placeholder="Search medicines, cosmetics, contraceptives, or health products..." value="{{ search_q or '' }}">
+                <span class="input-group-text bg-white border-start-0 text-muted px-3"><i class="fa-solid fa-magnifying-glass"></i></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Sidebar filters (Left) -->
+        <div class="col-lg-3 mb-4">
+            <div class="card border-0 bg-white p-4 shadow-sm rounded-3">
+                <h5 class="fw-bold mb-3 text-dark"><i class="fa-solid fa-sliders text-primary me-2"></i>Store Categories</h5>
+                <div class="d-flex flex-column gap-1">
+                    <a href="/" class="filter-item {% if not selected_cat %}active{% endif %}">
+                        <span>All Products</span>
+                        <i class="fa-solid fa-chevron-right small"></i>
+                    </a>
+                    {% for cat in categories %}
+                    <a href="/?category={{ cat.name }}{% if search_q %}&search={{ search_q }}{% endif %}" class="filter-item {% if selected_cat == cat.name %}active{% endif %}">
+                        <span>{{ cat.name }}</span>
+                        <i class="fa-solid fa-chevron-right small"></i>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Catalog grid (Right) -->
+        <div class="col-lg-9">
+            <div class="row mb-4 align-items-center">
+                <div class="col-md-6">
+                    <h5 class="fw-bold text-dark mb-0">Showing {{ medicines|length }} Available Products</h5>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    {% if selected_cat or search_q %}
+                        <a href="/" class="btn btn-sm btn-light text-danger fw-semibold"><i class="fa-solid fa-xmark me-1"></i>Clear Filters</a>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if medicines %}
+                <div class="row row-cols-1 row-cols-md-3 g-4">
+                    {% for med in medicines %}
+                    <div class="col med-card-col" data-med-name="{{ med.name.lower() }}">
+                        <div class="card h-100 med-card border-0">
+                            <!-- Premium medicine graphic card header -->
+                            <div class="p-4 bg-light text-center border-bottom border-light">
+                                <i class="fa-solid fa-prescription-bottle-medical text-primary" style="font-size: 3.5rem;"></i>
+                            </div>
+                            <div class="card-body p-4">
+                                <span class="badge bg-light text-primary mb-2 fw-semibold px-3">{{ med.category.name }}</span>
+                                <h5 class="card-title fw-bold text-dark text-truncate mb-1" title="{{ med.name }}">{{ med.name }}</h5>
+                                <div class="text-muted small mb-3">Batch Code: <code>{{ med.batch_number }}</code></div>
+                                
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <div class="small text-muted">Price</div>
+                                        <div class="h4 fw-bold text-primary mb-0">₹{{ "%.2f"|format(med.selling_price) }}</div>
+                                    </div>
+                                    <button class="btn btn-outline-primary px-3 py-2 fw-semibold" onclick="addToCustomerCart({id: Number('{{ med.id }}'), name: '{{ med.name }}', batch: '{{ med.batch_number }}', price: Number('{{ med.selling_price }}'), stock: Number('{{ med.stock_quantity }}')}, 1)">
+                                        <i class="fa-solid fa-cart-plus me-1"></i>Add
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="card border-0 bg-white p-5 text-center shadow-sm rounded-3">
+                    <div class="py-5 text-muted">
+                        <i class="fa-solid fa-face-frown fs-1 text-muted mb-3 d-block"></i>
+                        <h5 class="fw-semibold text-dark">No matching items found</h5>
+                        <p class="small mb-0">Try typing a different name or browse other categories on the sidebar.</p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const searchInput = document.getElementById("storeSearchInput");
+    const cardCols = document.querySelectorAll(".med-card-col");
+    const countDisplay = document.querySelector("h5.fw-bold.text-dark");
+    
+    if (searchInput) {
+        searchInput.addEventListener("input", function() {
+            const query = searchInput.value.toLowerCase().trim();
+            let visibleCount = 0;
+            
+            cardCols.forEach(col => {
+                const medName = col.getAttribute("data-med-name");
+                if (medName.includes(query)) {
+                    col.style.setProperty("display", "", "important");
+                    visibleCount++;
+                } else {
+                    col.style.setProperty("display", "none", "important");
+                }
+            });
+            
+            if (countDisplay) {
+                countDisplay.innerText = `Showing ${visibleCount} Available Products`;
+            }
+        });
+    }
+</script>
+{% endblock %}

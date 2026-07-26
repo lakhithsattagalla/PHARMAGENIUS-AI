@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+
+{% block title %}AI Forecasts - Rx Health POS{% endblock %}
+{% block page_title %}AI & Predictive Forecasting Analytics{% endblock %}
+
+{% block content %}
+<!-- Retrain AI Models Card -->
+<div class="card mb-4 bg-primary bg-opacity-5">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <h5 class="fw-bold mb-1"><i class="fa-solid fa-brain me-2 text-primary"></i>AI Engine Controls</h5>
+            <p class="text-secondary small mb-0">Retrain ML models dynamically using the latest database transactions to recalculate demand limits.</p>
+        </div>
+        <button id="retrainBtn" class="btn btn-primary">
+            <i class="fa-solid fa-arrows-rotate me-2"></i>Retrain ML Models
+        </button>
+    </div>
+</div>
+
+<!-- Sales Revenue Forecasting -->
+<div class="row g-4 mb-4">
+    <!-- Revenue Forecast Chart -->
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0 fw-bold"><i class="fa-solid fa-chart-line me-2 text-primary"></i>Daily Revenue Projections (Next 7 Days)</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="forecastChart" style="height: 300px; width: 100%;"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Forecasting KPI -->
+    <div class="col-lg-4">
+        <div class="card h-100 border-start border-info border-4">
+            <div class="card-body d-flex flex-column justify-content-center">
+                <div class="stats-icon-container bg-info bg-opacity-10 text-info mb-3">
+                    <i class="fa-solid fa-money-bill-trend-up"></i>
+                </div>
+                <h6 class="text-secondary small fw-semibold">FORECASTED 7-DAY REVENUE</h6>
+                <h2 class="fw-bold text-primary mb-2">₹{{ "%.2f"|format(total_forecasted_revenue) }}</h2>
+                <p class="text-secondary small">This projection represents the sum of aggregated daily predictions for the entire pharmacy's inventory sales.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Recommended Reorder Quantities -->
+    <div class="col-md-7">
+        <div class="card h-100">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0 text-success fw-bold"><i class="fa-solid fa-truck-ramp-box me-2"></i>Recommended Reorder Quantities</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if reorder_recommendations %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Medicine Product</th>
+                                <th>Supplier</th>
+                                <th>Stock</th>
+                                <th>7d Demand</th>
+                                <th class="text-end">Reorder Suggestion</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rec in reorder_recommendations %}
+                            <tr>
+                                <td><b>{{ rec.name }}</b></td>
+                                <td><span class="small text-secondary">{{ rec.supplier }}</span></td>
+                                <td><span class="text-secondary fw-semibold">{{ rec.current_stock }}</span> <small class="text-muted">(Min: {{ rec.min_stock }})</small></td>
+                                <td>{{ rec.predicted_demand_7d }} units</td>
+                                <td class="text-end"><span class="badge bg-success fw-bold fs-6">+{{ rec.recommended_reorder }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center p-4 text-secondary">
+                    <i class="fa-solid fa-circle-check text-success fs-3 mb-2 d-block"></i>
+                    <span>All stock levels are sufficient. No reorders needed for predicted demand.</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Unusual Sales Patterns (Outliers) -->
+    <div class="col-md-5">
+        <div class="card h-100">
+            <div class="card-header bg-transparent">
+                <h5 class="mb-0 text-warning fw-bold"><i class="fa-solid fa-circle-exclamation me-2"></i>Unusual Sales Activity (Yesterday)</h5>
+            </div>
+            <div class="card-body p-0">
+                {% if unusual_sales %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Medicine</th>
+                                <th class="text-center">Average</th>
+                                <th class="text-center">Yesterday</th>
+                                <th class="text-end">Surge Ratio</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for out in unusual_sales %}
+                            <tr class="table-warning-bg">
+                                <td><b>{{ out.name }}</b></td>
+                                <td class="text-center">{{ out.avg_daily_sales }} / day</td>
+                                <td class="text-center fw-bold text-danger">{{ out.yesterday_sales }}</td>
+                                <td class="text-end fw-bold text-danger"><i class="fa-solid fa-arrow-trend-up me-1"></i>{{ out.increase_factor }}x</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center p-4 text-secondary">
+                    <i class="fa-solid fa-chart-line fs-3 mb-2 d-block"></i>
+                    <span>No unusual sales spikes recorded yesterday. Sales volumes are normal.</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const forecastData = {{ sales_forecast|tojson }};
+        if (forecastData && forecastData.length > 0) {
+            const labels = forecastData.map(d => d.date);
+            const values = forecastData.map(d => d.predicted_revenue);
+            renderForecastChart(labels, values);
+        }
+        
+        // Retrain AJAX hook
+        const retrainBtn = document.getElementById("retrainBtn");
+        retrainBtn.addEventListener("click", () => {
+            retrainBtn.disabled = true;
+            retrainBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Retraining...`;
+            
+            fetch('/api/train-models', { method: 'POST' })
+                .then(res => res.json())
+                .then(res => {
+                    alert(res.message);
+                    if (res.success) {
+                        window.location.reload();
+                    } else {
+                        retrainBtn.disabled = false;
+                        retrainBtn.innerHTML = `<i class="fa-solid fa-arrows-rotate me-2"></i>Retrain ML Models`;
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert("An error occurred during AI training execution.");
+                    retrainBtn.disabled = false;
+                    retrainBtn.innerHTML = `<i class="fa-solid fa-arrows-rotate me-2"></i>Retrain ML Models`;
+                });
+        });
+    });
+
+    function renderForecastChart(labels, values) {
+        const ctx = document.getElementById('forecastChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Projected Daily Revenue (₹)',
+                    data: values,
+                    backgroundColor: 'rgba(59, 130, 246, 0.65)',
+                    borderColor: '#3b82f6',
+                    borderWidth: 2,
+                    borderRadius: 5,
+                    borderSkipped: false,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0,0,0,0.05)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}
