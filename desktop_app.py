@@ -15,7 +15,7 @@ def is_server_running(port):
         return False
 
 def main():
-    print("Launching Rx Health POS & E-Commerce Apps...")
+    print("Launching PharmaGenius AI & E-Commerce Apps...")
     script_dir = os.path.dirname(os.path.abspath(__file__))
     
     # 1. Start the main staff app server on port 5000 if closed

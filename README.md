@@ -1,4 +1,4 @@
-# AI-Powered Pharmacy Management System (Rx Health POS)
+# AI-Powered Pharmacy Management System (PharmaGenius AI)
 
 A production-ready, full-stack Pharmacy Management System and Point of Sale (POS) application built using **Python (Flask)** on the backend, **Bootstrap 5 & Vanilla JS** on the frontend, and featuring **Machine Learning** models (Scikit-Learn) for demand forecasting and inventory analytics.
 

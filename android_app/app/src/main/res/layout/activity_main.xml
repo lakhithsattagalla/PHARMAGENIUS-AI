@@ -51,7 +51,7 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
                     android:layout_marginTop="8dp"
-                    android:text="Rx Health Care"
+                    android:text="PharmaGenius AI"
                     android:textColor="#0D6EFD"
                     android:textSize="26sp"
                     android:textStyle="bold" />

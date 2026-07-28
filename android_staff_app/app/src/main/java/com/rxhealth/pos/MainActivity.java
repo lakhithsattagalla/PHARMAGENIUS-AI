@@ -156,7 +156,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void showExitOrSettingsDialog() {
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("RxHealth POS");
+        builder.setTitle("PharmaGenius AI");
         builder.setMessage("Choose an action:");
         
         builder.setPositiveButton("Exit App", new DialogInterface.OnClickListener() {

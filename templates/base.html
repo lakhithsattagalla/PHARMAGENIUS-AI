@@ -19,7 +19,7 @@
         <div class="sidebar-header">
             <h5 class="text-white mb-0 d-flex align-items-center gap-2">
                 <i class="fa-solid fa-prescription-bottle-medical text-primary"></i>
-                <span>Rx Health POS</span>
+                <span>PharmaGenius AI</span>
             </h5>
         </div>
         <div class="nav flex-column mt-3">
@@ -46,12 +46,6 @@
             </a>
             <a href="{{ url_for('customers.index') }}" class="nav-link {% if request.endpoint in ['customers.index', 'customers.add', 'customers.edit', 'customers.view'] %}active{% endif %}">
                 <i class="fa-solid fa-users"></i> <span>Customers</span>
-            </a>
-            <a href="{{ url_for('reports.index') }}" class="nav-link {% if request.endpoint == 'reports.index' %}active{% endif %}">
-                <i class="fa-solid fa-file-invoice-dollar"></i> <span>Reports</span>
-            </a>
-            <a href="{{ url_for('ai_ml.dashboard') }}" class="nav-link {% if request.endpoint == 'ai_ml.dashboard' %}active{% endif %}">
-                <i class="fa-solid fa-brain"></i> <span>AI Forecasts</span>
             </a>
             <a href="{{ url_for('ai_ml.prescription_ocr') }}" class="nav-link {% if request.endpoint == 'ai_ml.prescription_ocr' %}active{% endif %}">
                 <i class="fa-solid fa-file-medical"></i> <span>Prescription OCR</span>
@@ -161,7 +155,7 @@
 
         <!-- Footer -->
         <footer class="bg-secondary bg-opacity-10 text-center py-3 border-top mt-auto no-print">
-            <span class="text-secondary small">&copy; 2026 Rx Health Pharmacy Management System. AI-Powered Retail Administration.</span>
+            <span class="text-secondary small">&copy; 2026 PharmaGenius AI Pharmacy Management System. AI-Powered Retail Administration.</span>
         </footer>
     </div>
 

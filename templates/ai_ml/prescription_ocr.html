@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Prescription OCR - Rx Health POS{% endblock %}
+{% block title %}Prescription OCR - PharmaGenius AI{% endblock %}
 {% block page_title %}Prescription OCR Text Reader{% endblock %}
 
 {% block content %}
@@ -106,6 +106,13 @@
 <script>
     const pSelect = document.getElementById("mockPrescriptionSelect");
     const pContainer = document.getElementById("prescriptionPreviewContainer");
+    const fileInput = document.getElementById("prescriptionFile");
+    const submitBtn = document.getElementById("ocrSubmitBtn");
+    const placeholderCard = document.getElementById("placeholderCard");
+    const resultsCard = document.getElementById("resultsCard");
+    const rawTextContainer = document.getElementById("rawTextContainer");
+    const matchesTableBody = document.getElementById("matchesTableBody");
+    const ocrForm = document.getElementById("ocrForm");
 
     function renderOCRResults(data) {
         placeholderCard.classList.add("d-none");

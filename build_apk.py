@@ -174,7 +174,7 @@ def main():
     print(f"Created local.properties files pointing to: {sdk_path_escaped}")
     
     # 5. Compile the apps using local Gradle
-    for app_dir, apk_name in [(ANDROID_APP_DIR, "RxHealthStore.apk"), (ANDROID_STAFF_APP_DIR, "RxHealthPOS.apk")]:
+    for app_dir, apk_name in [(ANDROID_APP_DIR, "PharmaGeniusStore.apk"), (ANDROID_STAFF_APP_DIR, "PharmaGeniusPOS.apk")]:
         print(f"\nCompiling Android APK using Gradle in {os.path.basename(app_dir)}...")
         build_cmd = [
             gradle_cmd,
